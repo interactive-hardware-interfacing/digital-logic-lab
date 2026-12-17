@@ -1,2 +1,110 @@
-# digital-logic-lab
-[PUBLIC] an educational sample for digital logic concepts in the browser
+# Digital Logic Lab
+
+Browser-only digital logic labs for a fundamentals of ECE course. Students toggle bits, switches and clock edges on their own laptop or Chromebook. No boards, accounts or installs are needed; the microcontroller unit runs on a simulated port, timer, serial line and ADC.
+
+It follows the same pattern as the other labs in this organization (intro-emf-lab, led-iv-lab): one topic per tab, plain HTML and JavaScript, hosted on GitHub Pages.
+
+## Tabs
+
+| # | Unit | Tab | Status |
+|---|------|-----|--------|
+| 1 | A. Representation | Binary, hex and two's complement | Ready |
+| 2 | A | Fixed and floating point (IEEE-754 half/single, Qm.n) | Ready |
+| 3 | B. Combinational | Gates and CMOS (with a mystery gate) | Ready |
+| 4 | B | Boolean algebra and K-maps (exact minimizer, answer checker) | Ready |
+| 5 | B | Mux, decoder and 7-segment (sends any segment to the K-map tab) | Ready |
+| 6 | B | Adders: half, full, 4-bit ripple carry with gate delays | Ready |
+| 7 | B | Timing and hazards (static-1 hazard and the consensus fix) | Ready |
+| 8 | C. Sequential | Latches and flip-flops, gate-level (SR latch metastability, master-slave D flip-flop) | Ready |
+| 9 | C | Registers, synchronous and ripple counters, shift/ring/Johnson | Ready |
+| 10 | C | Finite state machines: Moore/Mealy editor, traffic light, vending machine, bump-and-turn robot | Ready |
+| 11 | D. Microcontroller (simulated) | GPIO registers, typed as C statements | Ready |
+| 12 | D | Timers and PWM (frequency, duty, LED flicker, motor ripple) | Ready |
+| 13 | D | Polling, interrupts and debouncing (seeded bouncing button, 10-press test) | Ready |
+| 14 | D | Serial: UART frames and clock mismatch, I²C, SPI modes | Ready |
+| 15 | D | ADC and DAC: quantization, sampling and aliasing, SAR stepped by hand | Ready |
+| 16 | Stretch | Tiny CPU | Later |
+
+Every ready tab has the same four parts: controls, a live circuit or plot, a Challenge box with an automatic check, and a Theory drawer.
+
+## Run it locally
+
+The page loads ES modules and `topics.json`, so it must be served over HTTP. Opening `index.html` straight from disk will not work.
+
+```sh
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+On GitHub Pages it works as-is: Settings → Pages → deploy from the `main` branch, root folder.
+
+## Sharing a setup
+
+Every change is saved in the URL hash (`#/kmap?s=…`). **Copy link** in the top bar copies a link that reopens the exact setup. Use it to post homework starting points, or to ask students to send you their state.
+
+**Export JSON** downloads the tab's state and whether the challenge was passed. **Export CSV** downloads the truth table or waveform data for lab reports.
+
+Passed challenges are ticked in the sidebar. The ticks are kept in the browser's local storage, so they belong to that student and that browser only.
+
+## Tests
+
+There are two suites, and GitHub Actions runs both on every push (`.github/workflows/test.yml`).
+
+**Engine tests.** The simulation and math live in `engine/` with no DOM access, so they run in Node 18 or later with no dependencies:
+
+```sh
+npm test                 # node --test tests/*.test.js
+```
+
+**Browser tests.** Playwright opens every tab, fails on any console error, solves each challenge by clicking as a student would (including building a 101 detector in the FSM editor), and checks the layout at phone width:
+
+```sh
+npm ci
+npx playwright install chromium   # once
+npm run test:browser
+# or, with a Chrome you already have:
+CHROME_PATH=/path/to/chrome npm run test:browser
+```
+
+If a browser test fails in CI, the HTML report is attached to the run as an artifact.
+
+The engine tests check results against independent references, not against themselves:
+
+- Every 8-bit two's complement pattern and addition flag against JavaScript integer arithmetic.
+- Single precision decoding against `DataView.getFloat32` (20,000 bit patterns).
+- Every half precision bit pattern: decode then re-encode returns the same bits.
+- Every gate and building block against its full truth table, and the 4-bit adder against integer addition (512 cases).
+- The K-map minimizer against a brute-force search for **all 256** three-variable functions (correct and minimal), plus random 4-variable functions with don't cares.
+- The ripple adder's worst-case delay and the static-1 hazard against hand-derived values.
+- The gate-level D flip-flop against an edge-triggered model on 30 random input sequences; the SR latch's unknown power-up state and its oscillation.
+- FSM sequence detectors (Moore and Mealy) on every input string up to 9 bits; the example robot keeps moving for 400 ticks.
+- UART: every byte decodes; clock-mismatch tolerance is about 5% for 8N1. I²C bit order and START/STOP rules; SPI in all four modes.
+- The SAR ADC against direct quantization for 2,000 random inputs.
+- The debounce challenge: no lockout time from 0.5 to 400 ms passes, while the other methods each have a working range.
+
+GitHub Actions runs the tests on every push (`.github/workflows/test.yml`).
+
+## Layout
+
+```
+index.html          tab shell
+topics.json         tab list, summaries, challenge text, theory notes
+engine/             pure JS: numbers, logic (gate simulator), kmap, blocks, checker,
+                    sequential, fsm, robot, mcu, serial, adc
+ui/                 app.js (router, URL state), components, schematic drawing, styles
+ui/tabs/<id>.js     one module per tab
+tests/              node:test unit tests for engine/
+tests/browser/      Playwright tests for every tab
+docs/instructor.md  learning goals, demos and assignments per tab
+```
+
+## Adding a tab
+
+1. Add or update its entry in `topics.json` and set `"status": "ready"`.
+2. Create `ui/tabs/<id>.js` that exports `defaults()`, `render(root, state, api)`, `check(state)` and, optionally, `csv(state)`.
+3. Call `api.set(patch)` to change state. The shell re-renders the tab, updates the URL and re-runs the check.
+4. Put any new simulation logic in `engine/` and add tests for it.
+
+## License
+
+GPL-2.0-only. See [LICENSE](LICENSE).

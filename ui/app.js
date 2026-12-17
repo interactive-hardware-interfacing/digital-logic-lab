@@ -1,0 +1,203 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Tab shell: sidebar, routing, URL-hash state, challenge checks and exports.
+import { h, clear, download } from './dom.js';
+
+const $ = id => document.getElementById(id);
+const PASS_KEY = 'digital-logic-lab:passed';
+
+let topics = null;
+let current = null; // { meta, mod, state }
+const modCache = new Map();
+
+function loadPassed() {
+  try { return new Set(JSON.parse(localStorage.getItem(PASS_KEY) || '[]')); } catch { return new Set(); }
+}
+function savePassed(set) {
+  try { localStorage.setItem(PASS_KEY, JSON.stringify([...set])); } catch { /* storage may be blocked */ }
+}
+const passed = loadPassed();
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// ---------- URL hash: #/<tab>?s=<json> ----------
+function parseHash() {
+  const m = location.hash.match(/^#\/([\w-]+)(?:\?s=(.*))?$/);
+  if (!m) return { id: null, state: null };
+  let state = null;
+  if (m[2]) { try { state = JSON.parse(decodeURIComponent(m[2])); } catch { state = null; } }
+  return { id: m[1], state };
+}
+
+function writeHash() {
+  if (!current) return;
+  const hash = `#/${current.meta.id}?s=${encodeURIComponent(JSON.stringify(current.state))}`;
+  if (location.hash !== hash) history.replaceState(null, '', hash);
+}
+
+// ---------- Sidebar ----------
+function buildSidebar() {
+  const nav = clear($('sidebar'));
+  for (const unit of topics.units) {
+    nav.appendChild(h('h3', null, unit.title));
+    for (const t of topics.tabs.filter(x => x.unit === unit.id)) {
+      nav.appendChild(h('a', {
+        href: `#/${t.id}`,
+        class: t.status === 'planned' ? 'planned' : null,
+        'data-tab': t.id,
+      },
+      h('span', { class: 'num' }, String(t.num)),
+      h('span', null, t.title),
+      t.status === 'planned' ? h('span', { class: 'soon' }, t.phase === 'stretch' ? 'later' : 'soon') : null,
+      passed.has(t.id) ? h('span', { class: 'done', 'aria-label': 'challenge passed' }, '✓') : null));
+    }
+  }
+}
+
+function markSidebar() {
+  for (const a of document.querySelectorAll('.sidebar a')) {
+    if (a.dataset.tab === current?.meta.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+}
+
+// ---------- Rendering ----------
+function render() {
+  const { meta, mod, state } = current;
+  // Keep focus and caret across re-renders (elements carry data-key).
+  const active = document.activeElement;
+  const key = active?.dataset?.key;
+  const sel = active && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
+
+  const body = clear($('tabBody'));
+  mod.render(body, state, api);
+
+  if (key) {
+    const el = body.querySelector(`[data-key="${CSS.escape(key)}"]`);
+    if (el) {
+      el.focus({ preventScroll: true });
+      if (sel && 'setSelectionRange' in el) { try { el.setSelectionRange(sel[0], sel[1]); } catch { /* not a text input */ } }
+    }
+  }
+  runCheck();
+  writeHash();
+}
+
+function runCheck() {
+  const { meta, mod, state } = current;
+  const res = mod.check ? mod.check(state) : { pass: false, msg: '' };
+  const box = $('challenge');
+  box.classList.toggle('pass', !!res.pass);
+  const badge = $('challengeBadge');
+  badge.textContent = res.pass ? 'Passed' : 'Not yet';
+  badge.classList.toggle('pass', !!res.pass);
+  $('challengeMsg').textContent = res.msg || '';
+  if (res.pass && !passed.has(meta.id)) {
+    passed.add(meta.id);
+    savePassed(passed);
+    buildSidebar();
+    markSidebar();
+    toast('Challenge passed');
+  }
+}
+
+const api = {
+  set(patch) {
+    const next = typeof patch === 'function' ? patch(current.state) : { ...current.state, ...patch };
+    current.state = next;
+    render();
+  },
+  get state() { return current.state; },
+  toast,
+  go(id, state) { location.hash = `#/${id}${state ? `?s=${encodeURIComponent(JSON.stringify(state))}` : ''}`; },
+};
+
+async function loadModule(id) {
+  if (!modCache.has(id)) modCache.set(id, (await import(`./tabs/${id}.js`)).default);
+  return modCache.get(id);
+}
+
+async function open(id, state) {
+  const meta = topics.tabs.find(t => t.id === id) || topics.tabs[0];
+  $('tabKicker').textContent = `${topics.units.find(u => u.id === meta.unit).title} · Tab ${meta.num}`;
+  $('tabTitle').textContent = meta.title;
+  $('tabSummary').textContent = meta.summary;
+  document.title = `${meta.title} · Digital Logic Lab`;
+
+  if (meta.status !== 'planned') {
+    $('challenge').hidden = false;
+    $('theory').hidden = false;
+    $('challengeText').textContent = meta.challenge || '';
+    $('theoryBody').innerHTML = meta.theory || '';
+    const mod = await loadModule(meta.id);
+    const base = mod.defaults();
+    current = { meta, mod, state: state ? { ...base, ...state } : base };
+    $('exportCsv').hidden = !mod.csv;
+    render();
+  } else {
+    current = null;
+    $('challenge').hidden = true;
+    $('theory').hidden = true;
+    $('exportCsv').hidden = true;
+    clear($('tabBody')).appendChild(h('div', { class: 'planned-note' },
+      h('p', null, `This tab is planned for ${meta.phase === 'stretch' ? 'a later build phase' : `build phase ${meta.phase}`}.`),
+      h('p', null, 'Tabs 1–15 are ready now.')));
+    history.replaceState(null, '', `#/${meta.id}`);
+  }
+  markSidebar();
+  $('sidebar').classList.remove('open');
+  $('menuBtn').setAttribute('aria-expanded', 'false');
+}
+
+function onHash() {
+  const { id, state } = parseHash();
+  const target = id && topics.tabs.some(t => t.id === id) ? id : topics.tabs[0].id;
+  if (current && current.meta.id === target && !state) return;
+  if (current && current.meta.id === target && JSON.stringify(state) === JSON.stringify(current.state)) return;
+  open(target, state);
+}
+
+// ---------- Top bar actions ----------
+function wireActions() {
+  $('copyLink').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(location.href); toast('Link copied'); }
+    catch { toast('Copy the address bar to share this setup'); }
+  });
+  $('exportJson').addEventListener('click', () => {
+    if (!current) return;
+    const payload = { lab: 'digital-logic-lab', tab: current.meta.id, exported: new Date().toISOString(), state: current.state, challengePassed: passed.has(current.meta.id) };
+    download(`${current.meta.id}-state.json`, JSON.stringify(payload, null, 2), 'application/json');
+  });
+  $('exportCsv').addEventListener('click', () => {
+    if (current?.mod.csv) download(`${current.meta.id}.csv`, current.mod.csv(current.state), 'text/csv');
+  });
+  $('resetTab').addEventListener('click', () => {
+    if (!current) return;
+    current.state = current.mod.defaults();
+    render();
+    toast('Tab reset');
+  });
+  $('menuBtn').addEventListener('click', () => {
+    const open = $('sidebar').classList.toggle('open');
+    $('menuBtn').setAttribute('aria-expanded', String(open));
+  });
+}
+
+async function boot() {
+  try {
+    topics = await (await fetch('topics.json')).json();
+  } catch (e) {
+    clear($('tabBody')).appendChild(h('p', { class: 'err' }, 'Could not load topics.json. Serve this folder over HTTP (see README) rather than opening the file directly.'));
+    return;
+  }
+  buildSidebar();
+  wireActions();
+  window.addEventListener('hashchange', onHash);
+  onHash();
+}
+
+boot();

@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Every ready tab: it loads with no console errors, and its challenge can be passed by clicking,
+// the way a student would. Run with: npx playwright test
+import { test, expect } from '@playwright/test';
+
+const key = k => `[data-key="${k}"]`;
+const state = obj => `?s=${encodeURIComponent(JSON.stringify(obj))}`;
+
+let errors;
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(String(e)));
+});
+test.afterEach(() => { expect(errors, errors.join('\n')).toEqual([]); });
+
+async function open(page, tab, s = '') {
+  await page.goto(`index.html#/${tab}${s}`);
+  await expect(page.locator('#tabTitle')).not.toBeEmpty();
+}
+const click = async (page, ...keys) => { for (const k of keys) await page.locator(key(k)).click(); };
+const passed = page => expect(page.locator('#challengeBadge')).toHaveText('Passed');
+
+test('every tab loads', async ({ page }) => {
+  await page.goto('index.html');
+  const ids = await page.$$eval('.sidebar a[data-tab]', as => as.map(a => a.dataset.tab));
+  expect(ids.length).toBe(16);
+  for (const id of ids) {
+    await open(page, id);
+    await expect(page.locator('#tabBody')).not.toBeEmpty();
+  }
+});
+
+test('1 binary', async ({ page }) => {
+  await open(page, 'binary');
+  await page.fill(key('A-set'), '42'); await page.press(key('A-set'), 'Enter');
+  await click(page, 'A-neg');
+  await page.fill(key('B-set'), '50'); await page.press(key('B-set'), 'Enter');
+  await passed(page);
+});
+
+test('2 float', async ({ page }) => {
+  await open(page, 'float');
+  await click(page, 'fb-13', 'fb-12', 'fb-11');
+  await page.fill(key('entry'), '0.1');
+  await click(page, 'store');
+  await passed(page);
+});
+
+test('3 gates', async ({ page }) => {
+  await open(page, 'gates');
+  for (const g of ['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR']) {
+    await click(page, `guess-${g}`);
+    if ((await page.locator('#challengeBadge').textContent()) === 'Passed') break;
+  }
+  await passed(page);
+});
+
+test('4 kmap', async ({ page }) => {
+  await open(page, 'kmap');
+  await page.fill(key('expr'), "B'D' + BD");
+  await passed(page);
+});
+
+test('5 blocks, and sending a segment to the K-map', async ({ page }) => {
+  await open(page, 'blocks');
+  await click(page, 'seg-3', 'seg-2', 'seg-0', 'mux-S1', 'mux-D0', 'mux-D2', 'mux-D3');
+  await passed(page);
+  await click(page, 'to-kmap');
+  await expect(page.locator('#tabBody')).toContainText('Loaded from tab 5');
+});
+
+test('6 adders', async ({ page }) => {
+  await open(page, 'adders');
+  await click(page, 'ra-0', 'ra-1', 'ra-2', 'rb-0', 'rb-1', 'rb-2', 'rb-3', 'r-C0', 'ra-0');
+  await passed(page);
+});
+
+test('7 timing', async ({ page }) => {
+  await open(page, 'timing');
+  await click(page, 'tm-A');
+  await expect(page.locator('#challengeMsg')).toContainText('Glitch seen');
+  await click(page, 'tm-cons', 'tm-A', 'tm-A');
+  await passed(page);
+});
+
+test('8 flip-flops', async ({ page }) => {
+  await open(page, 'flipflops');
+  await click(page, 'ff-S', 'ff-R', 'ff-both');
+  await expect(page.locator('#tabBody')).toContainText('oscillating');
+  await click(page, 'kind-dff', 'ff-D', 'ff-pulse', 'ff-D');
+  await passed(page);
+});
+
+test('9 registers', async ({ page }) => {
+  await open(page, 'registers');
+  await click(page, 'ctype-ripple');
+  for (let i = 0; i < 8; i++) await click(page, 'rg-clock');
+  await expect(page.locator('#tabBody')).toContainText('0111 → 0110 → 0100 → 0000 → 1000');
+  await passed(page);
+});
+
+test('10 fsm: build a 101 detector in the editor', async ({ page }) => {
+  await open(page, 'fsm');
+  await page.selectOption(key('fsm-ex'), 'detector');
+  await click(page, 'st-add', 'st-add', 'st-add');
+  await page.locator(key('st-out-3-Z')).check();
+  const T = [['S0', 'X', 'S1'], ['S0', "X'", 'S0'], ['S1', 'X', 'S1'], ['S1', "X'", 'S2'], ['S2', 'X', 'S3'], ['S2', "X'", 'S0'], ['S3', 'X', 'S1'], ['S3', "X'", 'S2']];
+  for (let i = 0; i < T.length; i++) {
+    await click(page, 'tr-add');
+    await page.selectOption(key(`tr-from-${i}`), T[i][0]);
+    await page.fill(key(`tr-cond-${i}`), T[i][1]);
+    await page.selectOption(key(`tr-to-${i}`), T[i][2]);
+  }
+  await expect(page.locator('#tabBody')).toContainText('No conflicts');
+  await passed(page);
+  // feed a bit string and check the trace ends in the detecting state
+  await page.fill(key('fsm-bits'), '10101');
+  await click(page, 'fsm-bits-run');
+  await expect(page.locator('#tabBody h2').first()).toContainText('state S3');
+});
+
+test('10 fsm: robot drives', async ({ page }) => {
+  await open(page, 'fsm');
+  for (let i = 0; i < 25; i++) await click(page, 'fsm-clock');
+  await expect(page.locator('#tabBody')).toContainText('Tick 25');
+});
+
+test('11 gpio', async ({ page }) => {
+  await open(page, 'gpio');
+  await page.fill(key('gp-input'), 'DDRB = 0x0F;');
+  await page.press(key('gp-input'), 'Enter');
+  await expect(page.locator('#challengeMsg')).toContainText('buzzer stopped');
+  await click(page, 'gp-reset');
+  for (const line of ['DDRB |= 0x0F;', 'PORTB |= (1 << 1) | (1 << 3) | _BV(6);']) {
+    await page.fill(key('gp-input'), line);
+    await page.press(key('gp-input'), 'Enter');
+  }
+  await passed(page);
+});
+
+test('12 pwm', async ({ page }) => {
+  await open(page, 'pwm');
+  await page.selectOption(key('pw-pre'), '64');
+  await page.fill(key('pw-top'), '249'); await page.press(key('pw-top'), 'Enter');
+  await page.fill(key('pw-ocr'), '63'); await page.press(key('pw-ocr'), 'Enter');
+  await passed(page);
+});
+
+test('13 interrupts', async ({ page }) => {
+  await open(page, 'interrupts');
+  await click(page, 'method-lockout');
+  await page.fill(key('db-lockout'), '70');
+  await expect(page.locator('#challengeBadge')).toHaveText('Not yet');
+  await click(page, 'method-stable');
+  await page.fill(key('db-stable'), '5');
+  await passed(page);
+});
+
+test('14 serial', async ({ page }) => {
+  // the mystery character is stored scrambled: (code * 37 + 11) % 251; 'K' = 75
+  await open(page, 'serial', state({ mk: (75 * 37 + 11) % 251 }));
+  await page.fill(key('mys-answer'), 'R'); // a wrong answer
+  await expect(page.locator('#challengeBadge')).toHaveText('Not yet');
+  await page.fill(key('mys-answer'), 'K');
+  await passed(page);
+  for (const p of ['i2c', 'spi']) { await click(page, `proto-${p}`); await expect(page.locator('#tabBody svg').first()).toBeVisible(); }
+});
+
+test('15 adc', async ({ page }) => {
+  await open(page, 'adc');
+  await click(page, 'view-sar');
+  // 2.30 V on 8 bits, 5 V: code 117 = 0111 0101
+  for (const b of '01110101') await click(page, b === '1' ? 'sar-keep' : 'sar-clear');
+  await passed(page);
+  await click(page, 'view-sampling', 'view-quant');
+});
+
+test('no horizontal overflow on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const id of ['gates', 'kmap', 'fsm', 'gpio', 'interrupts', 'serial', 'adc']) {
+    await open(page, id);
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(w, id).toBeLessThanOrEqual(390);
+  }
+});
