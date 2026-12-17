@@ -126,7 +126,7 @@ main { padding: 20px 28px 60px; max-width: 1120px; outline: none; }
 .tab-summary { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
 
 /* ---------- Panels ---------- */
-.tab-body { display: grid; gap: 16px; }
+.tab-body { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
 .panel h2, .panel h3 { margin: 0 0 10px; font-size: 15px; }
@@ -278,6 +278,8 @@ svg.wave .glitch { fill: var(--bad); fill-opacity: 0.15; stroke: var(--bad); str
 .legend i { display: inline-block; width: 12px; height: 4px; vertical-align: middle; margin-right: 4px; }
 
 /* ---------- Small screens ---------- */
+/* Flex children default to min-width: auto, so a wide SVG inside one would refuse to shrink. */
+.row > * { min-width: 0; max-width: 100%; }
 .seg { flex-wrap: wrap; }
 .panel { overflow-x: auto; }
 main { min-width: 0; }

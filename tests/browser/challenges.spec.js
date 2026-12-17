@@ -14,9 +14,11 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => { expect(errors, errors.join('\n')).toEqual([]); });
 
+// Switching tabs only changes the hash, so wait until the sidebar marks this tab as the current one
+// (the shell does that after the tab has rendered), not just for any title to be present.
 async function open(page, tab, s = '') {
   await page.goto(`index.html#/${tab}${s}`);
-  await expect(page.locator('#tabTitle')).not.toBeEmpty();
+  await expect(page.locator(`.sidebar a[data-tab="${tab}"]`)).toHaveAttribute('aria-current', 'page');
 }
 const click = async (page, ...keys) => { for (const k of keys) await page.locator(key(k)).click(); };
 const passed = page => expect(page.locator('#challengeBadge')).toHaveText('Passed');
@@ -24,7 +26,7 @@ const passed = page => expect(page.locator('#challengeBadge')).toHaveText('Passe
 test('every tab loads', async ({ page }) => {
   await page.goto('index.html');
   const ids = await page.$$eval('.sidebar a[data-tab]', as => as.map(a => a.dataset.tab));
-  expect(ids.length).toBe(16);
+  expect(ids.length).toBe(17);
   for (const id of ids) {
     await open(page, id);
     await expect(page.locator('#tabBody')).not.toBeEmpty();
@@ -176,9 +178,52 @@ test('15 adc', async ({ page }) => {
   await click(page, 'view-sampling', 'view-quant');
 });
 
+test('16 cpu: step the datapath, then solve the challenge', async ({ page }) => {
+  await open(page, 'cpu');
+  await click(page, 'cpu-clock', 'cpu-clock');
+  await expect(page.locator('#tabBody')).toContainText('T1 fetch: IR ← RAM[MAR], PC ← PC + 1');
+  await click(page, 'cpu-finish');
+  await expect(page.locator('#tabBody')).toContainText('Shown so far: 42');
+  await page.selectOption(key('cpu-ex'), 'challenge');
+  await page.fill(key('cpu-src'), ['loop: LDA 15', 'JZ done', 'ADD sum', 'STA sum', 'LDA 15', 'SUB one', 'STA 15', 'JMP loop',
+    'done: LDA sum', 'OUT', 'HLT', 'one: DB 1', 'sum: DB 0'].join('\n'));
+  await expect(page.locator('#challengeBadge')).toHaveText('Not yet'); // typed, not loaded yet
+  await click(page, 'cpu-load');
+  await passed(page);
+  await page.fill(key('cpu-n'), '10'); await page.press(key('cpu-n'), 'Enter');
+  await click(page, 'cpu-finish');
+  await expect(page.locator('#tabBody')).toContainText('Shown so far: 55');
+});
+
+test('17 sandbox: wire XOR from four NANDs, then a clock divider', async ({ page }) => {
+  await open(page, 'sandbox');
+  const pin = p => page.locator(`[data-pin="${p}"]`);
+  const wire = async (out, inp) => { await pin(out).click(); await pin(inp).click(); };
+  for (let i = 0; i < 4; i++) await click(page, 'sb-add-NAND'); // c4..c7; starter is A = c1, B = c2, Y = c3
+  await wire('c1|out|0', 'c4|in|0'); await wire('c2|out|0', 'c4|in|1');
+  await wire('c1|out|0', 'c5|in|0'); await wire('c4|out|0', 'c5|in|1');
+  await wire('c2|out|0', 'c6|in|0'); await wire('c4|out|0', 'c6|in|1');
+  await wire('c5|out|0', 'c7|in|0'); await wire('c6|out|0', 'c7|in|1');
+  await wire('c7|out|0', 'c3|in|0');
+  await passed(page);
+  await expect(page.locator('#tabBody')).toContainText('the minimum');
+  // flip A: the LED and the truth-table row follow
+  await page.locator('[data-comp="c1"] text').first().click();
+  await expect(page.locator('#tabBody')).toContainText('Y=1');
+
+  await page.selectOption(key('sb-task'), 'divider'); // CLK = c1, Q = c2
+  await click(page, 'sb-add-DFF'); // c3
+  await wire('c1|out|0', 'c3|in|1'); await wire('c3|out|1', 'c3|in|0'); await wire('c3|out|0', 'c2|in|0');
+  await expect(page.locator('#tabBody')).toContainText('Q toggles on every rising edge');
+  await page.locator('[data-comp="c1"] text').first().click(); // one clock pulse
+  await expect(page.locator('#tabBody')).toContainText('Q=1');
+});
+
 test('no horizontal overflow on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const id of ['gates', 'kmap', 'fsm', 'gpio', 'interrupts', 'serial', 'adc']) {
+  await page.goto('index.html');
+  const ids = await page.$$eval('.sidebar a[data-tab]', as => as.map(a => a.dataset.tab));
+  for (const id of ids) {
     await open(page, id);
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(w, id).toBeLessThanOrEqual(390);

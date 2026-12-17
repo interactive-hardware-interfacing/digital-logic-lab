@@ -1,6 +1,6 @@
 # Instructor notes
 
-These notes cover tabs 1–15: unit A and B (weeks 4–5: number systems, gates, combinational logic, timing), unit C (week 6: sequential logic) and unit D (week 7: the simulated microcontroller). They are written for the instructor and TAs.
+These notes cover tabs 1–17: unit A and B (weeks 4–5: number systems, gates, combinational logic, timing), unit C (week 6: sequential logic) and unit D (week 7: the simulated microcontroller). They are written for the instructor and TAs.
 
 The answer notes below are visible to anyone who opens the repository. If that matters for graded work, use the variations listed under each tab instead of the default challenges.
 
@@ -141,3 +141,56 @@ The answer notes below are visible to anyone who opens the repository. If that m
 **In class:** in Sampling, set the signal to 900 Hz with a 1 kHz sample rate: the samples trace a 100 Hz wave. Ask what an anti-aliasing filter would have to do.
 
 **Challenge note:** 2.30 V on 8 bits with Vref 5 V is code 117 = 0111 0101, so the decisions are clear, keep, keep, keep, clear, keep, clear, keep. Each wrong call is flagged after the fact, not before.
+
+## 16. Tiny CPU
+
+**Goals:** the stored-program idea; fetch and execute as register transfers; how the earlier tabs (counter, registers, decoder, adder, FSM) combine into a computer.
+
+**In class:** load "Add two numbers" and press Clock 15 times (LDA 4, ADD 5, OUT 3, HLT 3), narrating each transfer: T0 and T1 are the same for every instruction, and the execute steps depend on the opcode. Then toggle a bit of the memory byte at address 1 to turn `ADD 5` into `SUB 5`, press Reset and run it again: the program is just data.
+
+**Design note:** this follows the SAP-1, with two changes for teaching. There are more instructions (SUB, logic, SHL, conditional jumps), and `LDA` and `LDI` set the Z flag, so `LDA x` then `JZ` branches on the value just loaded. Say so if students compare it with a textbook SAP-1.
+
+**Challenge note:** the check loads whatever is in memory and runs it with n = 0, 1, 2, 3, 5, 7, 10, 15 and 22 placed at address 15 (22 gives 253, the largest that fits in a byte). A reference solution in 13 bytes:
+
+```
+loop: LDA 15
+      JZ done
+      ADD sum
+      STA sum
+      LDA 15
+      SUB one
+      STA 15
+      JMP loop
+done: LDA sum
+      OUT
+      HLT
+one:  DB 1
+sum:  DB 0
+```
+
+The common bug is forgetting n = 0. The check names the failing n.
+
+**Variations:** count the clocks a program takes and predict them first (3 to 5 per instruction, shown in the instruction-set table); write multiply with fewer bytes; use SHL to multiply by 8.
+
+## 17. Sandbox
+
+**Goals:** design from a specification; universality of NAND and NOR; seeing feedback turn logic into memory.
+
+**How it simulates:** zero delay, iterated to a fixed point from the previous values, so latches hold. Gate outputs start at X until something sets them; D flip-flops power up at 0, as FPGA registers do. For delays and glitches, point students back to tabs 6 to 8.
+
+**Tasks and reference answers** (the check reports when a design uses more parts than needed):
+
+| Task | Allowed | Fewest parts | Reference |
+|------|---------|--------------|-----------|
+| XOR from NAND | NAND | 4 | N1 = NAND(A, B); Y = NAND(NAND(A, N1), NAND(B, N1)) |
+| Half adder | any gate | 2 | S = XOR(A, B), C = AND(A, B) |
+| 2:1 mux | AND, OR, NOT | 4 | Y = OR(AND(A, NOT S), AND(B, S)) |
+| Majority | any gate | 5 | Y = AB + AC + BC as three ANDs and two ORs |
+| SR latch | NOR | 2 | Q = NOR(R, Q'), Q' = NOR(S, Q) |
+| Clock ÷ 2 | DFF, NOT | 1 | D flip-flop with Q' wired to D |
+
+The SR latch check drives a fixed sequence (set, hold, reset, hold, set, hold), so a circuit without feedback fails it. The divider check pulses the clock six times and expects Q to change every time.
+
+**Saving and sharing:** a circuit lives in the page's link, so Copy link shares it and Export JSON downloads it for submission. There is no undo, so suggest copying the link before big changes.
+
+**Known limits:** parts are placed in a grid and wires are routed simply, so students should drag parts into a tidy layout. Wiring is by mouse or touch only; on a phone it works but the pins are small.

@@ -23,7 +23,8 @@ It follows the same pattern as the other labs in this organization (intro-emf-la
 | 13 | D | Polling, interrupts and debouncing (seeded bouncing button, 10-press test) | Ready |
 | 14 | D | Serial: UART frames and clock mismatch, I²C, SPI modes | Ready |
 | 15 | D | ADC and DAC: quantization, sampling and aliasing, SAR stepped by hand | Ready |
-| 16 | Stretch | Tiny CPU | Later |
+| 16 | Stretch | Tiny CPU: an 8-bit, 16-byte SAP-1-style computer with an assembler, stepped one T-state at a time | Ready |
+| 17 | Stretch | Sandbox: free-build circuits with live simulation and checked build tasks | Ready |
 
 Every ready tab has the same four parts: controls, a live circuit or plot, a Challenge box with an automatic check, and a Theory drawer.
 
@@ -81,6 +82,8 @@ The engine tests check results against independent references, not against thems
 - UART: every byte decodes; clock-mismatch tolerance is about 5% for 8N1. I²C bit order and START/STOP rules; SPI in all four modes.
 - The SAR ADC against direct quantization for 2,000 random inputs.
 - The debounce challenge: no lockout time from 0.5 to 400 ms passes, while the other methods each have a working range.
+- The sandbox: a reference circuit for each build task passes and common wrong ones fail; latches hold state; flip-flops capture only on rising edges.
+- The CPU: assembler encoding and errors, T-state timing of fetch and execute, every ALU instruction against JS arithmetic, the examples' outputs, and the sum-to-n challenge against a reference solution.
 
 GitHub Actions runs the tests on every push (`.github/workflows/test.yml`).
 
@@ -90,7 +93,7 @@ GitHub Actions runs the tests on every push (`.github/workflows/test.yml`).
 index.html          tab shell
 topics.json         tab list, summaries, challenge text, theory notes
 engine/             pure JS: numbers, logic (gate simulator), kmap, blocks, checker,
-                    sequential, fsm, robot, mcu, serial, adc
+                    sequential, fsm, robot, mcu, serial, adc, cpu, circuit
 ui/                 app.js (router, URL state), components, schematic drawing, styles
 ui/tabs/<id>.js     one module per tab
 tests/              node:test unit tests for engine/

@@ -176,10 +176,21 @@
       "id": "cpu",
       "num": 16,
       "unit": "S",
-      "status": "planned",
-      "phase": "stretch",
+      "status": "ready",
       "title": "Tiny CPU",
-      "summary": "An 8-bit accumulator machine stepping fetch, decode, execute."
+      "summary": "An 8-bit computer with 16 bytes of memory, in the style of the SAP-1. Write a program in assembly, load it, and clock it one T-state at a time to watch each value cross the bus.",
+      "challenge": "Choose \"Challenge: sum 1 + 2 + … + n\". Write a program that reads n from address 15, shows 1 + 2 + … + n on the display, and halts. It is tested with several values of n, including 0.",
+      "theory": "<h3>Stored program</h3><p>Instructions and data share one memory. The only thing that makes a byte an instruction is that the program counter points at it.</p><h3>Fetch, then execute</h3><p class='eq'>T0: MAR ← PC<br>T1: IR ← RAM[MAR], PC ← PC + 1<br>T2…T4: execute (depends on the opcode)</p><p>Every step is a register transfer: one register drives the bus, one or more load from it on the clock edge. The control unit is a state machine (tab 10) whose outputs are those drive and load signals.</p><h3>The parts you have met</h3><ul><li>PC: a counter (tab 9) that can also be loaded, for jumps.</li><li>MAR, IR, ACC, B, OUT: registers (tabs 8 and 9).</li><li>RAM: addressed through a decoder (tab 5).</li><li>ALU: adders (tab 6) plus AND, OR, XOR; the C and Z flags are the carry out and a NOR of the result bits.</li><li>Instruction decode: a 4-bit opcode into a decoder and the control logic.</li></ul><h3>Instruction format</h3><p class='eq'>[ opcode : 4 bits ][ address or value : 4 bits ]</p><p>Only 16 addresses fit in 4 bits, which is why real processors use longer instructions or several bytes per instruction.</p><h3>Loops and branches</h3><p>Conditional jumps (JZ, JC) test flags set by earlier instructions. In this machine, loads set Z too, so <code>LDA x</code> followed by <code>JZ</code> branches when x is 0.</p><h3>Where this goes next</h3><p>Computer architecture (instruction sets, pipelining, caches) and embedded systems, where the microcontroller in tabs 11 to 15 is a bigger version of this machine.</p>"
+    },
+    {
+      "id": "sandbox",
+      "num": 17,
+      "unit": "S",
+      "status": "ready",
+      "title": "Sandbox",
+      "summary": "A free-build bench: add switches, gates, D flip-flops, a clock button and LEDs, wire them up, and the circuit simulates as you build. Pick a task to have your circuit checked.",
+      "challenge": "Complete any build task from the Task menu. Start with XOR from NAND gates only; the SR latch and the clock divider use feedback.",
+      "theory": "<h3>Building with the parts from units B and C</h3><p>Every task here is something an earlier tab explained: universal NAND (tab 3), the half adder (tab 6), the multiplexer (tab 5), sum-of-products for the majority function (tab 4), the SR latch (tab 8) and the toggle flip-flop behind counters (tab 9).</p><h3>How it simulates</h3><p>Gates have no delay here: after every change the simulator recomputes all outputs, starting from their previous values, until nothing changes. That is why a latch keeps its state. A gate output that nothing has set yet reads X; flip-flops power up at 0, as FPGA registers do. Unconnected inputs read X too, as a floating input would in hardware.</p><p>For timing, delays and glitches, use tabs 6 to 8, which simulate gate delays.</p><h3>Truth tables</h3><p>For circuits without feedback, the truth table is computed by trying every switch combination. Circuits with feedback depend on their history, so they get no single truth table.</p><h3>Gate counts</h3><p>The check tells you if a task can be done with fewer parts. XOR from NAND needs 4; the majority function needs 5 two-input gates as AND-OR; a clock divider needs just one flip-flop, using its Q' output.</p>"
     }
   ]
 }
