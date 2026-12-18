@@ -1,6 +1,6 @@
 # Digital Logic Lab
 
-Browser-only digital logic labs for a fundamentals of ECE course. Students toggle bits, switches and clock edges on their own laptop or Chromebook. No boards, accounts or installs are needed; the microcontroller unit runs on a simulated port, timer, serial line and ADC.
+Browser-only labs for an introduction to digital logic. Students toggle bits, switches and clock edges on their own laptop or Chromebook. No boards, accounts or installs are needed; the microcontroller unit runs on a simulated port, timer, serial line and ADC.
 
 It follows the same pattern as the other labs in this organization (intro-emf-lab, led-iv-lab): one topic per tab, plain HTML and JavaScript, hosted on GitHub Pages.
 
@@ -27,6 +27,8 @@ It follows the same pattern as the other labs in this organization (intro-emf-la
 | 17 | Stretch | Sandbox: free-build circuits with live simulation and checked build tasks | Ready |
 
 Every ready tab has the same four parts: controls, a live circuit or plot, a Challenge box with an automatic check, and a Theory drawer.
+
+The **About** button opens a page describing each tab, how it is simulated, how the numbers are checked, and what is deliberately simplified. Its text lives in `ui/about.js`, next to the per-tab notes on how each simulation works; update them together when a tab changes. **Source** links to this repository. **Report** opens a menu of issue forms (typo or wording, something broken, a result that looks wrong, a challenge that won't pass, an idea); each opens on GitHub with the tab and the page's link filled in. The forms are in `.github/ISSUE_TEMPLATE/` and use GitHub's default labels (`documentation`, `bug`, `question`, `enhancement`). If you rename a form file, update `REPORTS` in `ui/app.js`.
 
 ## Run it locally
 
@@ -79,7 +81,7 @@ If a browser test fails in CI, the HTML report is attached to the run as an arti
 
 The engine tests check results against independent references, not against themselves:
 
-- Every 8-bit two's complement pattern and addition flag against JavaScript integer arithmetic.
+- Every 8-bit two's complement pattern, and the sum and flags of thousands of 8-bit additions, against JavaScript integer arithmetic.
 - Single precision decoding against `DataView.getFloat32` (20,000 bit patterns).
 - Every half precision bit pattern: decode then re-encode returns the same bits.
 - Every gate and building block against its full truth table, and the 4-bit adder against integer addition (512 cases).

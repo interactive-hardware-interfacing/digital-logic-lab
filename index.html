@@ -19,7 +19,7 @@
     <button class="menu-btn" id="menuBtn" aria-label="Show tab list" aria-expanded="false">☰</button>
     <div class="brand">
       <span class="brand-title">Digital Logic Lab</span>
-      <span class="brand-sub">Fundamentals of ECE</span>
+      <span class="brand-sub">Logic, sequential circuits, microcontrollers</span>
     </div>
     <div class="top-actions">
       <button id="themeToggle" class="btn theme-btn" type="button"></button>
@@ -27,6 +27,12 @@
       <button id="exportCsv" class="btn" hidden>Export CSV</button>
       <button id="exportJson" class="btn" title="Download this tab's state as JSON">Export JSON</button>
       <button id="resetTab" class="btn ghost" title="Reset this tab">Reset</button>
+      <a id="aboutBtn" class="btn" href="#/about" title="What each tab shows, how it is simulated, and how it is checked">About</a>
+      <div class="report-wrap">
+        <button id="reportBtn" class="btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="reportMenu" title="Report a problem or suggest an idea on GitHub">Report</button>
+        <div id="reportMenu" class="report-menu" role="menu" aria-label="Report" hidden></div>
+      </div>
+      <a id="sourceBtn" class="btn" href="https://github.com/interactive-hardware-interfacing/digital-logic-lab" target="_blank" rel="noopener" title="Source code on GitHub">Source</a>
     </div>
   </header>
   <div class="layout">

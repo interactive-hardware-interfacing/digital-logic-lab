@@ -1,6 +1,6 @@
 # Instructor notes
 
-These notes cover tabs 1–17: unit A and B (weeks 4–5: number systems, gates, combinational logic, timing), unit C (week 6: sequential logic) and unit D (week 7: the simulated microcontroller). They are written for the instructor and TAs.
+These notes cover tabs 1–17: number systems, gates, combinational logic and timing (tabs 1–7), sequential logic (8–10), the simulated microcontroller (11–15), and the tiny CPU and sandbox (16–17). They are written for the instructor and TAs.
 
 The answer notes below are visible to anyone who opens the repository. If that matters for graded work, use the variations listed under each tab instead of the default challenges.
 

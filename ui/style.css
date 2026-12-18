@@ -278,6 +278,34 @@ svg.wave .glitch { fill: var(--bad); fill-opacity: 0.15; stroke: var(--bad); str
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; margin-top: 8px; }
 .legend i { display: inline-block; width: 12px; height: 4px; vertical-align: middle; margin-right: 4px; }
 
+/* ---------- Report menu ---------- */
+.report-wrap { position: relative; }
+.report-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 240px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); padding: 4px; display: flex; flex-direction: column;
+}
+.report-menu[hidden] { display: none; }
+.report-menu a { padding: 8px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.report-menu a:hover, .report-menu a:focus-visible { background: var(--accent-soft); color: var(--accent); outline: none; }
+.report-menu a.report-all { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; color: var(--muted); font-size: 13px; }
+
+/* ---------- About page ---------- */
+.top-actions a.btn { text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; }
+.top-actions a.btn[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.about-page { max-width: 900px; }
+.about-page p, .about-page li { max-width: 75ch; }
+.about-page h2 { font-size: 18px; margin: 28px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; scroll-margin-top: 70px; }
+.about-page h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 12px 0 2px; }
+.about-page p { margin: 4px 0; }
+.about-group { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.about-page .link { font-size: 13px; font-weight: 400; color: var(--accent); }
+.about-nav { display: grid; gap: 8px 18px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin: 14px 0 6px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.about-nav-group { display: flex; flex-direction: column; gap: 2px; }
+.about-nav-label { font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.about-nav a { font-size: 13px; color: var(--accent); text-decoration: none; }
+.about-nav a:hover, .about-nav a:focus-visible { text-decoration: underline; }
+
 /* ---------- Small screens ---------- */
 /* Flex children default to min-width: auto, so a wide SVG inside one would refuse to shrink. */
 .row > * { min-width: 0; max-width: 100%; }

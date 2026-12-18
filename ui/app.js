@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Tab shell: sidebar, routing, URL-hash state, challenge checks and exports.
 import { h, clear, download } from './dom.js';
+import { renderAbout, REPO } from './about.js';
 
 const $ = id => document.getElementById(id);
 const PASS_KEY = 'digital-logic-lab:passed';
@@ -121,7 +122,33 @@ async function loadModule(id) {
   return modCache.get(id);
 }
 
+// Buttons that only make sense on a tab (not on the About page).
+function showTabTools(on) {
+  $('exportJson').hidden = !on;
+  $('resetTab').hidden = !on;
+  if (!on) $('exportCsv').hidden = true;
+  if (on) $('aboutBtn').removeAttribute('aria-current'); else $('aboutBtn').setAttribute('aria-current', 'page');
+}
+
+function openAbout() {
+  current = null;
+  showTabTools(false);
+  $('tabKicker').textContent = 'About';
+  $('tabTitle').textContent = 'About the Digital Logic Lab';
+  $('tabSummary').textContent = '';
+  document.title = 'About · Digital Logic Lab';
+  $('challenge').hidden = true;
+  $('theory').hidden = true;
+  clear($('tabBody')).appendChild(renderAbout(topics, id => { location.hash = `#/${id}`; }));
+  if (location.hash !== '#/about') history.replaceState(null, '', '#/about');
+  markSidebar();
+  $('sidebar').classList.remove('open');
+  $('menuBtn').setAttribute('aria-expanded', 'false');
+  window.scrollTo(0, 0);
+}
+
 async function open(id, state) {
+  showTabTools(true);
   const meta = topics.tabs.find(t => t.id === id) || topics.tabs[0];
   $('tabKicker').textContent = `${topics.units.find(u => u.id === meta.unit).title} · Tab ${meta.num}`;
   $('tabTitle').textContent = meta.title;
@@ -155,6 +182,7 @@ async function open(id, state) {
 
 function onHash() {
   const { id, state } = parseHash();
+  if (id === 'about') { openAbout(); return; }
   const target = id && topics.tabs.some(t => t.id === id) ? id : topics.tabs[0].id;
   if (current && current.meta.id === target && !state) return;
   if (current && current.meta.id === target && JSON.stringify(state) === JSON.stringify(current.state)) return;
@@ -184,6 +212,56 @@ function wireTheme() {
   });
   darkQuery.addEventListener('change', showThemeButton);
   showThemeButton();
+}
+
+// ---------- Report menu ----------
+// Each choice opens one of the issue forms in .github/ISSUE_TEMPLATE, with the tab and this page's
+// link filled in through GitHub's URL prefill (field ids `tab` and `page_link`).
+const REPORTS = [
+  ['1-typo.yml', 'Typo or unclear wording'],
+  ['2-bug.yml', 'Something is broken'],
+  ['3-wrong-result.yml', 'A result looks wrong'],
+  ['4-challenge.yml', 'A challenge won\u2019t pass'],
+  ['5-idea.yml', 'Idea for the lab'],
+];
+const MAX_LINK = 6000; // GitHub refuses very long URLs; past this, the setup is left out of the link
+
+export function reportUrl(template, tabName, pageLink) {
+  const q = new URLSearchParams({ template, tab: tabName });
+  if (pageLink) q.set('page_link', pageLink);
+  return `${REPO}/issues/new?${q.toString()}`;
+}
+
+function currentReportFields() {
+  const tabName = current ? `${current.meta.num}. ${current.meta.title}` : 'About page';
+  let link = location.href;
+  if (encodeURIComponent(link).length > MAX_LINK) link = `${location.origin}${location.pathname}${location.hash.split('?')[0]} (setup too long for this link: press Copy link in the lab and paste it here)`;
+  return { tabName, link };
+}
+
+function wireReport() {
+  const btn = $('reportBtn'), menu = $('reportMenu');
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  const openMenu = () => {
+    const { tabName, link } = currentReportFields();
+    clear(menu);
+    for (const [file, label] of REPORTS) {
+      menu.appendChild(h('a', { role: 'menuitem', href: reportUrl(file, tabName, link), target: '_blank', rel: 'noopener', onclick: close }, label));
+    }
+    menu.appendChild(h('a', { role: 'menuitem', class: 'report-all', href: `${REPO}/issues/new/choose`, target: '_blank', rel: 'noopener', onclick: close }, 'All report types on GitHub'));
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    menu.querySelector('a').focus();
+  };
+  btn.addEventListener('click', () => (menu.hidden ? openMenu() : close()));
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.report-wrap')) close(); });
+  menu.addEventListener('keydown', e => {
+    const items = [...menu.querySelectorAll('a')];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'Escape') { close(); btn.focus(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  });
 }
 
 // ---------- Top bar actions ----------
@@ -219,8 +297,10 @@ async function boot() {
     clear($('tabBody')).appendChild(h('p', { class: 'err' }, 'Could not load topics.json. Serve this folder over HTTP (see README) rather than opening the file directly.'));
     return;
   }
+  $('sourceBtn').href = REPO;
   buildSidebar();
   wireTheme();
+  wireReport();
   wireActions();
   window.addEventListener('hashchange', onHash);
   onHash();

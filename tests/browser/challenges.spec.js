@@ -239,12 +239,66 @@ test('light/dark toggle switches the theme and remembers it', async ({ page }) =
   expect(await bg()).toBe(light);
 });
 
+test('About page and Source link', async ({ page }) => {
+  await page.goto('index.html');
+  await expect(page.locator('.brand-sub')).not.toContainText('ECE');
+  await expect(page.locator('#sourceBtn')).toHaveAttribute('href', 'https://github.com/interactive-hardware-interfacing/digital-logic-lab');
+  await page.locator('#aboutBtn').click();
+  await expect(page.locator('#tabTitle')).toHaveText('About the Digital Logic Lab');
+  await expect(page.locator('#aboutBtn')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#challenge')).toBeHidden();
+  // a section for every tab, each with "What it shows" and "How it is simulated"
+  const ids = await page.$$eval('.sidebar a[data-tab]', as => as.map(a => a.dataset.tab));
+  for (const id of ids) {
+    const sec = page.locator(`#about-${id}`);
+    await expect(sec, id).toBeVisible();
+  }
+  await expect(page.locator('.about-page h3', { hasText: /how it is simulated/i })).toHaveCount(ids.length);
+  // "Open tab" goes to the tab, and the tab tools come back
+  await page.locator('#about-kmap a.link').click();
+  await expect(page.locator('.sidebar a[data-tab="kmap"]')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('#resetTab')).toBeVisible();
+  await expect(page.locator('#aboutBtn')).not.toHaveAttribute('aria-current', 'page');
+});
+
+test('Report menu opens each issue form with the tab and page link filled in', async ({ page }) => {
+  await open(page, 'kmap');
+  await page.fill(key('expr'), "B'D'");
+  await page.locator('#reportBtn').click();
+  const items = page.locator('#reportMenu a');
+  await expect(items).toHaveCount(6);
+  await expect(items.first()).toBeFocused();
+  const here = await page.evaluate(() => location.href);
+  const forms = ['1-typo.yml', '2-bug.yml', '3-wrong-result.yml', '4-challenge.yml', '5-idea.yml'];
+  for (let i = 0; i < forms.length; i++) {
+    const url = new URL(await items.nth(i).getAttribute('href'));
+    expect(url.origin + url.pathname).toBe('https://github.com/interactive-hardware-interfacing/digital-logic-lab/issues/new');
+    expect(url.searchParams.get('template')).toBe(forms[i]);
+    expect(url.searchParams.get('tab')).toBe('4. Boolean algebra and K-maps');
+    expect(url.searchParams.get('page_link')).toBe(here); // carries the typed answer
+    expect(await items.nth(i).getAttribute('target')).toBe('_blank');
+  }
+  await expect(items.last()).toHaveAttribute('href', /issues\/new\/choose$/);
+  await page.keyboard.press('ArrowDown');
+  await expect(items.nth(1)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#reportMenu')).toBeHidden();
+  await expect(page.locator('#reportBtn')).toBeFocused();
+  // from the About page the tab field says so
+  await page.goto('index.html#/about');
+  await page.locator('#reportBtn').click();
+  expect(new URL(await page.locator('#reportMenu a').first().getAttribute('href')).searchParams.get('tab')).toBe('About page');
+  await page.locator('#tabTitle').click(); // clicking elsewhere closes it
+  await expect(page.locator('#reportMenu')).toBeHidden();
+});
+
 test('no horizontal overflow on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('index.html');
   const ids = await page.$$eval('.sidebar a[data-tab]', as => as.map(a => a.dataset.tab));
-  for (const id of ids) {
-    await open(page, id);
+  for (const id of [...ids, 'about']) {
+    if (id === 'about') await page.goto('index.html#/about'), await expect(page.locator('#tabTitle')).toHaveText('About the Digital Logic Lab');
+    else await open(page, id);
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(w, id).toBeLessThanOrEqual(390);
   }
