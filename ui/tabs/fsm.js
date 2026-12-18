@@ -98,7 +98,7 @@ function diagram(st, api) {
       s('text', { x: x.x, y: x.y + (on.length ? -2 : 4), 'text-anchor': 'middle', style: `font-size:${x.id.length > 7 ? 10 : 12}px;font-weight:600;pointer-events:none` }, x.id),
       on.length ? s('text', { x: x.x, y: x.y + 14, 'text-anchor': 'middle', class: 'muted', style: 'pointer-events:none' }, on.join(' ')) : null));
   }
-  const svg = s('svg', { class: 'schem', viewBox: '0 0 600 420', width: 600, role: 'group', 'aria-label': 'State diagram. Drag states to rearrange.' }, P);
+  const svg = s('svg', { class: 'schem', 'data-fresh': '', viewBox: '0 0 600 420', width: 600, role: 'group', 'aria-label': 'State diagram. Drag states to rearrange.' }, P);
 
   // dragging
   let drag = null;

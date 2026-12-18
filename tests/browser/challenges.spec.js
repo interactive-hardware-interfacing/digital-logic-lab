@@ -269,6 +269,36 @@ test('a bad or out-of-date shared link resets the tab instead of breaking it', a
   errors.length = 0; // the shell logs what it recovered from; uncaught errors are checked above
 });
 
+test('a slider can be dragged: redraws keep the element, so the drag goes on', async ({ page }) => {
+  await open(page, 'pwm');
+  const slider = page.locator(key('pw-ocr-slider'));
+  const box = await slider.boundingBox();
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 4, y);
+  await page.mouse.down();
+  const seen = new Set();
+  for (let i = 1; i <= 6; i++) {
+    await page.mouse.move(box.x + 4 + (i * (box.width - 8)) / 6, y, { steps: 3 });
+    seen.add(await page.locator(key('pw-ocr')).inputValue());
+  }
+  await page.mouse.up();
+  expect(seen.size, [...seen].join(' ')).toBeGreaterThanOrEqual(5);
+  await expect(page.locator(key('pw-ocr'))).toHaveValue('255');
+});
+
+test('an FSM state can still be dragged on the diagram', async ({ page }) => {
+  await open(page, 'fsm');
+  const st = page.locator('[data-state]').first();
+  const before = await st.boundingBox();
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2 + 60, before.y + before.height / 2 + 30, { steps: 5 });
+  await page.mouse.up();
+  const after = await page.locator('[data-state]').first().boundingBox();
+  expect(after.x - before.x).toBeGreaterThan(20); // it moved right with the pointer
+  expect(after.y - before.y).toBeGreaterThan(8);
+});
+
 test('light/dark toggle switches the theme and remembers it', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page, 'binary');

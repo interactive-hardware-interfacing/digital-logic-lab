@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Tab shell: sidebar, routing, URL-hash state, challenge checks and exports.
-import { h, clear, download } from './dom.js';
+import { h, clear, download, morphChildren } from './dom.js';
 import { renderAbout, REPO } from './about.js';
 
 const $ = id => document.getElementById(id);
@@ -104,8 +104,12 @@ function draw() {
   const key = active?.dataset?.key;
   const sel = active && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
 
-  const body = clear($('tabBody'));
-  mod.render(body, state, api);
+  // Draw the tab into a detached container, then copy it onto the page in place (see dom.js), so
+  // a slider keeps its drag, and an input its focus and caret, across redraws.
+  const body = $('tabBody');
+  const fresh = document.createElement('section');
+  mod.render(fresh, state, api);
+  morphChildren(body, fresh);
 
   if (key) {
     const el = body.querySelector(`[data-key="${CSS.escape(key)}"]`);

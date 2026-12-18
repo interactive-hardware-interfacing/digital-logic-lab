@@ -142,7 +142,7 @@ export default {
     };
 
     // ---- canvas with pointer handling (drag to move, click to toggle/select, pins to wire)
-    const wrap = h('div', { class: 'sb-wrap', tabindex: 0, 'data-key': 'sb-canvas', style: { outline: 'none' } }, canvas(st, api, sim));
+    const wrap = h('div', { class: 'sb-wrap', tabindex: 0, 'data-key': 'sb-canvas', 'data-fresh': '', style: { outline: 'none' } }, canvas(st, api, sim));
     let drag = null;
     const toSvg = e => {
       const svg = wrap.querySelector('svg');
