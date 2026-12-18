@@ -161,6 +161,31 @@ function onHash() {
   open(target, state);
 }
 
+// ---------- Light / dark theme ----------
+// The page follows the system setting until the reader picks one; the pick is remembered in this browser.
+const THEME_KEY = 'digital-logic-lab:theme';
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+const currentTheme = () => document.documentElement.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+
+function showThemeButton() {
+  const dark = currentTheme() === 'dark';
+  const btn = $('themeToggle');
+  btn.textContent = dark ? '\u2600 Light' : '\u263E Dark';
+  btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  btn.title = btn.getAttribute('aria-label');
+}
+
+function wireTheme() {
+  $('themeToggle').addEventListener('click', () => {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* storage may be blocked: the choice lasts until reload */ }
+    showThemeButton();
+  });
+  darkQuery.addEventListener('change', showThemeButton);
+  showThemeButton();
+}
+
 // ---------- Top bar actions ----------
 function wireActions() {
   $('copyLink').addEventListener('click', async () => {
@@ -195,6 +220,7 @@ async function boot() {
     return;
   }
   buildSidebar();
+  wireTheme();
   wireActions();
   window.addEventListener('hashchange', onHash);
   onHash();

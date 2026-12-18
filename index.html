@@ -8,6 +8,10 @@
   <meta name="claude:search" content="An interactive browser lab for introductory digital logic. Students toggle bits, switches and gate inputs to explore two's complement, IEEE-754 floating point, CMOS gates, Karnaugh maps, multiplexers, 7-segment decoders, ripple-carry adders and timing hazards. Each tab has a live circuit or waveform, an auto-checked challenge and theory notes. Similar to a logic simulator or circuit trainer.">
   <meta name="description" content="Browser-only digital logic lab: number formats, gates, K-maps, adders, timing, sequential logic and a simulated microcontroller.">
   <link rel="icon" href="data:,">
+  <script>
+    // Apply a saved light/dark choice before the page draws, so it does not flash.
+    try { var t = localStorage.getItem('digital-logic-lab:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="ui/style.css">
 </head>
 <body>
@@ -18,6 +22,7 @@
       <span class="brand-sub">Fundamentals of ECE</span>
     </div>
     <div class="top-actions">
+      <button id="themeToggle" class="btn theme-btn" type="button"></button>
       <button id="copyLink" class="btn" title="Copy a link that reopens this exact setup">Copy link</button>
       <button id="exportCsv" class="btn" hidden>Export CSV</button>
       <button id="exportJson" class="btn" title="Download this tab's state as JSON">Export JSON</button>

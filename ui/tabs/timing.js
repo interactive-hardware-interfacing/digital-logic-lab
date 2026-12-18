@@ -116,10 +116,13 @@ export default {
     } else if (st.consensus && st.prev.A !== st.a && st.b && st.c) explain = 'No glitch: BC stays 1 the whole time A changes, so F holds at 1.';
     else explain = `Settled in ${r.settleTime - T0} ns with no glitch on F.`;
 
+    // Circuit, then the inputs, then the waveforms, in one panel, so a switch flip and the
+    // glitch it causes can be seen together.
     root.append(
       h('div', { class: 'panel' },
         h('h2', null, expr),
-        h('div', { class: 'row', style: { alignItems: 'center' } },
+        schematic(r, t, st.consensus),
+        h('div', { class: 'row', style: { alignItems: 'center', marginTop: '4px' } },
           h('div', { class: 'io' },
             switchEl('A', st.a, v => change('A', v), 'tm-A'), switchEl('B', st.b, v => change('B', v), 'tm-B'), switchEl('C', st.c, v => change('C', v), 'tm-C'),
             ledEl('F', r.final.F)),
@@ -131,18 +134,15 @@ export default {
               ['NOT', 'AND', 'OR'].map(k => h('label', null, h('span', { class: 'mono' }, k),
                 h('input', { type: 'range', min: 1, max: 6, step: 1, value: st.d[k], style: { width: '90px' }, 'data-key': `tm-d-${k}`, 'aria-label': `${k} delay`, oninput: e => setDelay(k, Number(e.target.value)) }),
                 h('span', { class: 'mono' }, String(st.d[k]))))))),
-        schematic(r, t, st.consensus),
-        h('div', { class: 'controls' },
+        h('div', { class: 'controls', style: { marginTop: '8px' } },
           h('label', null, 'Time',
             h('input', { type: 'range', min: 0, max: tEnd, step: 0.25, value: t, 'data-key': 'tm-scrub', style: { width: '260px' }, oninput: e => { clearInterval(anim); api.set({ tview: Number(e.target.value) }); } }),
             h('span', { class: 'mono' }, `${t} ns`)),
           h('button', { class: 'btn small', 'data-key': 'tm-play', disabled: !st.prev, onclick: () => { api.set({ tview: 0 }); play(api, tEnd); } }, 'Replay')),
         h('p', { class: glitches ? 'err' : 'hint' }, explain),
-        h('p', { class: 'hint' }, 'The glitch is exactly as wide as the inverter delay. Try NOT = 1 and NOT = 6.')),
-      h('div', { class: 'panel' },
-        h('h2', null, 'Waveforms'),
+        h('h3', { style: { margin: '14px 0 4px' } }, 'Waveforms'),
         waveform(traces, 0, tEnd, { marks: [t], glitches: { F: spans } }),
-        h('p', { class: 'hint' }, 'The shaded band on F is the glitch. The dashed line is the time shown in the circuit above.')));
+        h('p', { class: 'hint' }, 'The shaded band on F is the glitch, and the dashed line is the time shown in the circuit. The glitch is exactly as wide as the inverter delay: try NOT = 1 and NOT = 6.')));
   },
 
   check(st) {

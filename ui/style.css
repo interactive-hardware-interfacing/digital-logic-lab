@@ -118,6 +118,7 @@ main { padding: 20px 28px 60px; max-width: 1120px; outline: none; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.ghost { background: transparent; }
 .btn.small { padding: 2px 8px; font-size: 13px; }
+.theme-btn { min-width: 5.5em; }
 .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 

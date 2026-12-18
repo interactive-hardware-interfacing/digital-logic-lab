@@ -126,29 +126,32 @@ function ripplePanel(st, api) {
   const signed = v => (v & 8 ? v - 16 : v);
   const overflow = sum.C4 ^ sum.C3;
   const traces = ['C0', 'C1', 'C2', 'C3', 'C4', 'S0', 'S1', 'S2', 'S3'].map(n => ({ name: n, hist: run.history[n] }));
+  // Circuit, then the inputs, then the waveforms, in one panel, so an input change and
+  // its ripple can be watched together.
   return h('div', { class: 'tab-body' },
     h('div', { class: 'panel' },
       h('h2', null, '4-bit ripple-carry adder'),
-      h('div', { class: 'row' },
+      rippleSvg(run, t),
+      h('div', { class: 'row', style: { marginTop: '4px' } },
         h('div', null, h('div', { class: 'hint', style: { margin: '0 0 4px' } }, `A = ${st.rip.a}`),
           bitRow(aBits, { onToggle: i => change({ a: st.rip.a ^ (1 << i) }), labelFor: i => `A${i}`, keyPrefix: 'ra' })),
         h('div', null, h('div', { class: 'hint', style: { margin: '0 0 4px' } }, `B = ${st.rip.b}`),
           bitRow(bBits, { onToggle: i => change({ b: st.rip.b ^ (1 << i) }), labelFor: i => `B${i}`, keyPrefix: 'rb' })),
         h('div', { class: 'io' }, switchEl('C0', st.rip.cin, v => change({ cin: v }), 'r-C0'))),
-      rippleSvg(run, t),
-      h('div', { class: 'controls' },
+      h('div', { class: 'controls', style: { marginTop: '8px' } },
         h('label', null, 'Time',
           h('input', { type: 'range', min: 0, max: tEnd, step: 0.5, value: t, 'data-key': 'rip-scrub', style: { width: '260px' }, oninput: e => { clearInterval(anim); api.set({ tview: Number(e.target.value) }); } }),
           h('span', { class: 'mono' }, `${t} ns`)),
-        h('button', { class: 'btn small', 'data-key': 'rip-play', onclick: () => { api.set({ tview: 0 }); play(api, run.settleTime + 1); } }, 'Replay')),
+        h('button', { class: 'btn small', 'data-key': 'rip-play', onclick: () => { api.set({ tview: 0 }); play(api, run.settleTime + 1); } }, 'Replay'),
+        h('span', { class: 'hint', style: { margin: 0 } }, st.prev ? `Last change settled in ${run.settleTime} ns; longest found ${st.best || 0} ns.` : 'Toggle an input to start a run.')),
+      h('h3', { style: { margin: '14px 0 4px' } }, 'Waveforms for the last change'),
+      waveform(traces, -1, tEnd, { marks: [t] }),
       h('dl', { class: 'readout', style: { marginTop: '10px' } },
         h('dt', null, 'Result'), h('dd', null, `${st.rip.a} + ${st.rip.b} + ${st.rip.cin} = ${total + 16 * sum.C4}  (sum bits ${total.toString(2).padStart(4, '0')}, C4 = ${sum.C4})`),
         h('dt', null, 'As signed'), h('dd', null, `${signed(st.rip.a)} + ${signed(st.rip.b)}${st.rip.cin ? ' + 1' : ''} → ${signed(total)}${overflow ? '  (overflow)' : ''}`),
         h('dt', null, 'Last change settled in'), h('dd', null, st.prev ? `${run.settleTime} ns` : '— (toggle an input)'),
         h('dt', null, 'Longest you have found'), h('dd', null, `${st.best || 0} ns`)),
-      h('p', { class: 'hint' }, 'Blue boxes are still settling at the time shown. Gate delays: XOR 3 ns, AND 2 ns, OR 2 ns (illustrative).')),
-    h('div', { class: 'panel' }, h('h2', null, 'Waveforms for the last change'),
-      waveform(traces, -1, tEnd, { marks: [t] })));
+      h('p', { class: 'hint' }, 'Blue boxes are still settling at the time shown, which is the dashed line on the waveforms. Gate delays: XOR 3 ns, AND 2 ns, OR 2 ns (illustrative).')));
 }
 
 export default {
@@ -163,8 +166,8 @@ export default {
       const rows = netTable(nl);
       root.append(h('div', { class: 'row' },
         h('div', { class: 'panel grow' }, h('h2', null, 'Half adder'),
-          h('div', { class: 'io' }, switchEl('A', st.ha.a, x => api.set({ ha: { ...st.ha, a: x } }), 'ha-A'), switchEl('B', st.ha.b, x => api.set({ ha: { ...st.ha, b: x } }), 'ha-B'), ledEl('S', v.S), ledEl('C', v.C)),
           halfAdderSvg(st.ha.a, st.ha.b, v),
+          h('div', { class: 'io' }, switchEl('A', st.ha.a, x => api.set({ ha: { ...st.ha, a: x } }), 'ha-A'), switchEl('B', st.ha.b, x => api.set({ ha: { ...st.ha, b: x } }), 'ha-B'), ledEl('S', v.S), ledEl('C', v.C)),
           h('p', { class: 'hint' }, 'S is the 1s digit (A XOR B); C is the 2s digit (A AND B). It cannot accept a carry in, hence "half".')),
         h('div', { class: 'panel' }, h('h2', null, 'Truth table'), truthTable({ inputs: ['A', 'B'], outputs: ['S', 'C'], rows, current: st.ha.a * 2 + st.ha.b }))));
     } else if (st.view === 'full') {
@@ -174,8 +177,8 @@ export default {
       const set = p => api.set({ fa: { ...st.fa, ...p } });
       root.append(h('div', { class: 'row' },
         h('div', { class: 'panel grow' }, h('h2', null, 'Full adder'),
-          h('div', { class: 'io' }, switchEl('A', st.fa.a, x => set({ a: x }), 'fa-A'), switchEl('B', st.fa.b, x => set({ b: x }), 'fa-B'), switchEl('Cin', st.fa.cin, x => set({ cin: x }), 'fa-Cin'), ledEl('S', v.S), ledEl('Cout', v.Cout)),
           fullAdderSvg(st.fa.a, st.fa.b, st.fa.cin, v),
+          h('div', { class: 'io' }, switchEl('A', st.fa.a, x => set({ a: x }), 'fa-A'), switchEl('B', st.fa.b, x => set({ b: x }), 'fa-B'), switchEl('Cin', st.fa.cin, x => set({ cin: x }), 'fa-Cin'), ledEl('S', v.S), ledEl('Cout', v.Cout)),
           h('p', { class: 'hint' }, `P (propagate) = A ⊕ B = ${v.p}: an incoming carry passes through. G (generate) = A·B = ${v.g}: this stage makes a carry by itself.`)),
         h('div', { class: 'panel' }, h('h2', null, 'Truth table'), truthTable({ inputs: ['A', 'B', 'Cin'], outputs: ['S', 'Cout'], rows, current: st.fa.a * 4 + st.fa.b * 2 + st.fa.cin }))));
     } else {

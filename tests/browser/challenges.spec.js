@@ -30,6 +30,9 @@ test('every tab loads', async ({ page }) => {
   for (const id of ids) {
     await open(page, id);
     await expect(page.locator('#tabBody')).not.toBeEmpty();
+    // a null or undefined passed to DOM append shows up as the literal word
+    const stray = await page.evaluate(() => document.getElementById('tabBody').innerText.split('\n').filter(l => /^(null|undefined)$/.test(l.trim())));
+    expect(stray, id).toEqual([]);
   }
 });
 
@@ -217,6 +220,23 @@ test('17 sandbox: wire XOR from four NANDs, then a clock divider', async ({ page
   await expect(page.locator('#tabBody')).toContainText('Q toggles on every rising edge');
   await page.locator('[data-comp="c1"] text').first().click(); // one clock pulse
   await expect(page.locator('#tabBody')).toContainText('Q=1');
+});
+
+test('light/dark toggle switches the theme and remembers it', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await open(page, 'binary');
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const light = await bg();
+  await expect(page.locator('#themeToggle')).toHaveAttribute('aria-label', 'Switch to dark mode');
+  await page.locator('#themeToggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await bg()).not.toBe(light);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('#themeToggle')).toHaveAttribute('aria-label', 'Switch to light mode');
+  await page.locator('#themeToggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(await bg()).toBe(light);
 });
 
 test('no horizontal overflow on a phone', async ({ page }) => {

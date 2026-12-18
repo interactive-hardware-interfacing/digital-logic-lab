@@ -77,8 +77,7 @@ function blockSchematic(kind, v) {
   P.push(wire([[410, 60], [470, 60]], v.Q), s('text', { x: 476, y: 64 }, `Q=${v.Q}`));
   P.push(s('text', { x: 10, y: 194 }, `CLK=${v.CLK}`), wire([[70, 190], [355, 190], [355, 150]], v.CLK), wire([[175, 190], [175, 150]], v.CLK), dot(175, 190, v.CLK));
   P.push(s('circle', { class: 'bubble', cx: 175, cy: 156, r: 5 }));
-  P.push(s('text', { x: 280, y: 214, 'text-anchor': 'middle', class: 'muted' }, 'The master is open while CLK = 0, the slave while CLK = 1: Q can only change at the rising edge.'));
-  return s('svg', { class: 'schem', viewBox: '0 0 560 225', width: 560, role: 'img', 'aria-label': 'Master-slave flip-flop' }, P);
+  return s('svg', { class: 'schem', viewBox: '0 0 560 205', width: 560, role: 'img', 'aria-label': 'Master-slave flip-flop' }, P);
 }
 
 export default {
@@ -124,22 +123,23 @@ export default {
     if (osc) note = h('p', { class: 'err' }, 'Q and Q\u2032 are oscillating: both NOR gates flip together, forever, because they are perfectly matched. Real gates are never identical, so a real latch falls to 0 or 1 at random after a short, unpredictable time. That is metastability.');
     else if (v.Q === X) note = h('p', { class: 'hint' }, 'Q is unknown (X): nothing has set or reset this storage element since power-up.');
     else if (st.kind === 'sr' && inputValue(st, 'S') === 1 && inputValue(st, 'R') === 1) note = h('p', { class: 'hint' }, 'S = R = 1 drives both outputs to 0, so Q\u2032 is no longer the opposite of Q. Try releasing both at once.');
-    else note = h('p', { class: 'hint' }, st.kind === 'sr' ? 'With S = R = 0 the two gates hold each other in place: that loop is one bit of memory.' : st.kind === 'dlatch' ? 'While EN = 1, Q follows D. When EN falls, Q keeps the last value.' : 'Change D as often as you like: Q only takes D at a rising edge of CLK.');
+    else note = h('p', { class: 'hint' }, st.kind === 'sr' ? 'With S = R = 0 the two gates hold each other in place: that loop is one bit of memory.' : st.kind === 'dlatch' ? 'While EN = 1, Q follows D. When EN falls, Q keeps the last value.' : 'The master is open while CLK = 0 and the slave while CLK = 1, so Q only takes D at a rising edge of CLK. Change D as often as you like in between.');
 
     const t0 = Math.max(0, now - WINDOW);
     root.append(
       h('div', { class: 'controls' },
         segmented(Object.entries(KINDS).map(([id, x]) => [id, x.name]), st.kind, kind => api.set({ ...fresh(kind) }), 'kind'),
         h('button', { class: 'btn ghost small', 'data-key': 'ff-restart', onclick: () => api.set(fresh(st.kind)) }, 'Restart timeline')),
+      // Circuit, then the switches, then the timeline, in one panel, so the inputs sit
+      // between what they drive and the record of what happened.
       h('div', { class: 'panel' },
         h('h2', null, k.name),
-        h('div', { class: 'io' }, controls, extra),
         st.kind === 'sr' ? srSchematic(v) : blockSchematic(st.kind, v),
-        note),
-      h('div', { class: 'panel' },
-        h('h2', null, 'Timeline'),
-        waveform(k.show.map(n => ({ name: n === 'Qn' ? "Q'" : n === 'M' ? 'M (master)' : n, hist: run.history[n] })), t0, Math.max(now, t0 + 40), { marks: [now] }),
-        h('p', { class: 'hint' }, `Each action happens at the dashed line and the timeline moves on ${STEP} ns. Gate delays are 1 ns. Hatched bands are unknown (X).`)));
+        h('div', { class: 'io', style: { marginTop: '4px' } }, controls, extra),
+        note,
+        h('h3', { style: { margin: '14px 0 4px' } }, 'Timeline'),
+        waveform(k.show.map(n => ({ name: n === 'Qn' ? "Q'" : n === 'M' ? 'M' : n, hist: run.history[n] })), t0, Math.max(now, t0 + 40), { marks: [now] }),
+        h('p', { class: 'hint' }, `Each action happens at the dashed line and the timeline moves on ${STEP} ns. Gate delays are 1 ns. Hatched bands are unknown (X).${st.kind === 'dff' ? ' M is the master latch\u2019s output.' : ''}`)));
   },
 
   check(st) {

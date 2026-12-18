@@ -136,7 +136,7 @@ export default {
               ? `For ${(st.ripple.steps.length - 1) * 2} ns the outputs showed ${st.ripple.steps.length - 1} wrong value${st.ripple.steps.length > 2 ? 's' : ''}. A decoder watching these outputs would see them.`
               : 'Only bit 0 changed, so there was no ripple.')),
           h('p', { class: 'hint' }, 'Each flip-flop takes 2 ns from its clock to its output (clock-to-Q).'))
-        : null);
+        : '');
   },
 
   check(st) {
