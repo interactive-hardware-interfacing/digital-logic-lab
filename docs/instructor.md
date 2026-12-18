@@ -110,7 +110,7 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 **Challenge note:** start is DDRB = 0x80, PORTB = 0x80 (pin 7 drives a buzzer). One answer: `DDRB |= 0x0F;` then `PORTB |= (1 << 1) | (1 << 3) | (1 << 6);` giving DDRB = 0x8F, PORTB = 0xCA. Writing `DDRB = 0x0F` turns the buzzer off, and the check says so.
 
-**Note on names:** the register names are AVR's (Arduino Uno). Say once in class that the ESP32 boards use different registers but the same three ideas.
+**Note on names:** the register names are AVR's (as on the Arduino Uno). Other families, such as ARM and ESP32, use different register names for the same three ideas.
 
 ## 12. Timers and PWM
 
@@ -118,7 +118,7 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 **Challenge note:** with the 8-bit timer the only way to 1 kHz is prescaler 64 and TOP 249; OCR 62 or 63 is within 1% of 25%. The 16-bit timer also allows prescaler 8 with TOP 1999 (OCR 500), or prescaler 1 with TOP 15999 (OCR 4000).
 
-**Link:** the motor panel is the first-order model from the control lab. Ask students to find the lowest PWM frequency that keeps ripple under 2% for the 40 ms motor.
+**Exercise:** the motor panel is a first-order model. Ask students to find the lowest PWM frequency that keeps ripple under 2% for the 40 ms motor.
 
 ## 13. Polling, interrupts and debouncing
 

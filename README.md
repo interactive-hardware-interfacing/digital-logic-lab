@@ -37,7 +37,15 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-On GitHub Pages it works as-is: Settings → Pages → deploy from the `main` branch, root folder.
+## Deployment
+
+The site is deployed to GitHub Pages by the `deploy` job in `.github/workflows/test.yml`, at
+https://interactive-hardware-interfacing.github.io/digital-logic-lab/
+
+- It runs on every push to `main`, after the engine and browser tests pass. A failing test blocks the deploy, and the live site keeps the last good version.
+- It uploads only `index.html`, `topics.json`, `LICENSE`, `ui/` and `engine/`. Tests, package files and `docs/` (the instructor notes, which include challenge answers) are not put on the site. They are still public in the repository.
+- Repository setting needed once: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+- To redeploy without a code change, run the workflow from the Actions tab (Run workflow).
 
 ## Sharing a setup
 
