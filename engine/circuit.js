@@ -198,7 +198,7 @@ export const TASKS = {
   },
 };
 
-// Components a task starts with (its inputs and outputs, already labelled).
+// Components a task starts with (its inputs and outputs, already labeled).
 export function taskStarter(id) {
   const t = TASKS[id];
   const comps = [];
@@ -216,8 +216,8 @@ export function checkTask(id, c) {
   const bad = [...new Set(parts.filter(x => !t.allowed.includes(x.type)).map(x => x.type))];
   if (bad.length) return { pass: false, msg: `This task allows only ${t.allowed.join(', ')}. Remove: ${bad.join(', ')}.` };
   const find = (type, lab) => c.comps.find(x => x.type === type && String(x.label) === lab);
-  for (const lab of t.inputs || []) if (!find('SW', lab)) return { pass: false, msg: `Needs a switch labelled ${lab}.` };
-  for (const lab of t.outputs) if (!find('LED', lab)) return { pass: false, msg: `Needs an LED labelled ${lab}.` };
+  for (const lab of t.inputs || []) if (!find('SW', lab)) return { pass: false, msg: `Needs a switch labeled ${lab}.` };
+  for (const lab of t.outputs) if (!find('LED', lab)) return { pass: false, msg: `Needs an LED labeled ${lab}.` };
   const count = parts.length;
   const done = msg => ({ pass: true, msg: `${msg} ${count} part${count === 1 ? '' : 's'}${t.best && count > t.best ? `; it can be done with ${t.best}.` : t.best && count === t.best ? ', the minimum.' : '.'}` });
 

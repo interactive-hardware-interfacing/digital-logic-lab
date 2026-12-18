@@ -42,7 +42,7 @@ function floatPanel(st, api) {
   const cls = i => (i === f.total - 1 ? 'sign' : i >= f.frac ? 'exp' : 'frac');
   const label = i => (i === f.total - 1 ? 's' : i >= f.frac ? `e${i - f.frac}` : `m${i}`);
 
-  // Neighbours: step the magnitude pattern by one.
+  // Neighbors: step the magnitude pattern by one.
   const magMask = 2 ** (f.total - 1) - 1;
   const mag = raw % 2 ** (f.total - 1);
   let spacing = null;

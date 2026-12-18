@@ -2,7 +2,7 @@
 // Storage elements and clocked building blocks.
 // Latches and the master-slave flip-flop are gate-level netlists, run on the event simulator in logic.js,
 // so feedback, unknown power-up states and oscillation all come out of the gates themselves.
-// Registers and counters are modelled at register level with a clock-to-Q delay.
+// Registers and counters are modeled at register level with a clock-to-Q delay.
 
 const gate = (id, type, ins, out, delay = 1) => ({ id, type, in: ins, out, delay });
 

@@ -198,7 +198,7 @@ export default {
       const cur = sws.reduce((acc, q) => (acc << 1) | (q.value ? 1 : 0), 0);
       table = ttView({ inputs: t.inputs, outputs: t.outputs, rows: t.rows, current: cur });
     }
-    const labelled = st.comps.filter(q => q.type === 'SW' || q.type === 'LED' || q.type === 'CLK');
+    const labeled = st.comps.filter(q => q.type === 'SW' || q.type === 'LED' || q.type === 'CLK');
     const counts = Object.entries(st.comps.reduce((m, q) => (['SW', 'LED', 'CLK'].includes(q.type) ? m : { ...m, [q.type]: (m[q.type] || 0) + 1 }), {}));
 
     root.append(
@@ -231,7 +231,7 @@ export default {
           table || h('p', { class: 'hint' }, fb ? 'This circuit has feedback (or a flip-flop), so its outputs depend on history: no single truth table.' : 'Add at least one switch and one LED.')),
         h('div', { class: 'panel' },
           h('h2', null, 'Labels'),
-          labelled.length ? labelled.map(q => h('div', { class: 'controls', style: { marginBottom: '4px' } },
+          labeled.length ? labeled.map(q => h('div', { class: 'controls', style: { marginBottom: '4px' } },
             h('span', { class: 'mono', style: { width: '3.5em' } }, q.type === 'SW' ? 'switch' : q.type === 'CLK' ? 'clock' : 'LED'),
             h('input', {
               type: 'text', value: q.label || '', style: { width: '70px' }, 'data-key': `sb-label-${q.id}`, 'aria-label': `Label of ${q.type} ${q.id}`,

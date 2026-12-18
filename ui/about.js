@@ -16,7 +16,7 @@ const HOW = {
   adders: 'An event-driven gate simulator with fixed delays (XOR 3 ns, AND 2 ns, OR 2 ns). The worst case is found by trying every input state and every single-input change.',
   timing: 'The same event-driven simulator, with the gate delays you set. A glitch is an output that changes more times than the input change requires.',
   flipflops: 'Gate-level simulation with 1 ns per gate, feedback included. Every gate output starts unknown (X). The latch is reported as oscillating when its output keeps toggling at the end of the run.',
-  registers: 'Register-level: each clock edge computes the next value. The ripple counter is modelled as toggle flip-flops in a chain, each changing 2 ns after the one that clocks it.',
+  registers: 'Register-level: each clock edge computes the next value. The ripple counter is modeled as toggle flip-flops in a chain, each changing 2 ns after the one that clocks it.',
   fsm: 'One transition per clock. Conditions are Boolean expressions of the inputs; if none matches, the machine stays put. The robot is a round body with a position and heading in a 2D arena, with each bump switch tested at four points along its arc.',
   gpio: 'A model of one 8-bit port with direction, output and input registers (AVR names). Statements are parsed by a small C-expression evaluator. An input with no pull-up and nothing pressed reads X.',
   pwm: 'The timer\u2019s frequency and duty cycle come from the AVR fast-PWM formulas, duty = (OCR + 1) / (TOP + 1). The motor is a first-order lag stepped 80 times per PWM period, starting from its average speed.',
@@ -31,7 +31,7 @@ const GENERAL = [
   {
     id: 'conventions', title: 'Conventions used throughout',
     items: [
-      'Logic 1 is green, logic 0 is grey, and unknown (X) is orange and hatched.',
+      'Logic 1 is green, logic 0 is gray, and unknown (X) is orange and hatched.',
       'Bit 0 is the least significant bit and is drawn on the right, as numbers are written.',
       'Times are in nanoseconds unless a tab says otherwise. Gate delays are round, illustrative numbers, not those of any logic family.',
       'Every setting is kept in the page\u2019s link, so a copied link reopens exactly that setup. A \u2713 in the sidebar marks a challenge passed in this browser. Ticks are kept only in this browser\u2019s storage, and a link that already holds the answer does not earn one. They are a self-check, not proof of work: anyone can edit their own browser storage.',
@@ -76,7 +76,7 @@ export function renderAbout(topics, go) {
     nav.append(h('div', { class: 'about-nav-group' }, h('span', { class: 'about-nav-label' }, unit.title), ts.map(t => h('a', { href: `#about-${t.id}`, onclick: e => { e.preventDefault(); document.getElementById(`about-${t.id}`)?.scrollIntoView(); } }, `${t.num}. ${t.title}`))));
   }
   nav.append(h('div', { class: 'about-nav-group' }, h('span', { class: 'about-nav-label' }, 'Also'),
-    [...GENERAL, { id: 'source', title: 'Source and licence' }].map(sec => h('a', { href: `#about-${sec.id}`, onclick: e => { e.preventDefault(); document.getElementById(`about-${sec.id}`)?.scrollIntoView(); } }, sec.title))));
+    [...GENERAL, { id: 'source', title: 'Source and license' }].map(sec => h('a', { href: `#about-${sec.id}`, onclick: e => { e.preventDefault(); document.getElementById(`about-${sec.id}`)?.scrollIntoView(); } }, sec.title))));
   page.append(nav);
 
   for (const unit of topics.units) {
@@ -90,7 +90,7 @@ export function renderAbout(topics, go) {
   }
   for (const sec of GENERAL) page.append(h('h2', { id: `about-${sec.id}` }, sec.title), h('ul', null, sec.items.map(x => h('li', null, x))));
   page.append(
-    h('h2', { id: 'about-source' }, 'Source and licence'),
+    h('h2', { id: 'about-source' }, 'Source and license'),
     h('p', null, 'Plain HTML and JavaScript modules with no build step and no libraries or fonts fetched from elsewhere, licensed GPL-2.0, at ',
       h('a', { href: REPO, class: 'link', target: '_blank', rel: 'noopener' }, REPO.replace('https://', '')), '.'),
     h('p', null, 'Something wrong or unclear? Press Report at the top and choose what kind of problem it is (a typo, something broken, a result that looks wrong, a challenge that will not pass, or an idea). The GitHub form opens with the tab and this page\u2019s link filled in, so the exact setup can be reproduced. You can also ', h('a', { href: `${REPO}/issues`, class: 'link', target: '_blank', rel: 'noopener' }, 'browse the open issues'), '.'));

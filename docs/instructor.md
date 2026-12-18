@@ -84,7 +84,7 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 **Goals:** feedback as memory; why S = R = 1 is forbidden; latch (level) vs flip-flop (edge); why synchronous design uses edges.
 
-**In class:** start the SR latch and point at the hatched X: a fresh latch holds an unknown value. Set it, release S, and show it holds. Then S = R = 1 and "Release S and R together": the gate-level simulation oscillates for ever because the two gates are identical. That is the cleanest way in to metastability and synchronizers.
+**In class:** start the SR latch and point at the hatched X: a fresh latch holds an unknown value. Set it, release S, and show it holds. Then S = R = 1 and "Release S and R together": the gate-level simulation oscillates forever because the two gates are identical. That is the cleanest way in to metastability and synchronizers.
 
 **Challenge note:** two parts. Oscillate the SR latch, then on the D flip-flop: D = 1, clock pulse, D = 0, with no further clock. Q must stay 1. The tab records both parts, so students can do them in either order.
 
@@ -130,7 +130,7 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 ## 14. Serial: UART, I²C, SPI
 
-**Goals:** asynchronous framing; least significant bit first; why baud rates must match; addressing and acknowledgement in I²C; SPI modes.
+**Goals:** asynchronous framing; least significant bit first; why baud rates must match; addressing and acknowledgment in I²C; SPI modes.
 
 **In class:** drag the receiver clock error until the dots turn red, and read the tolerance (about ±5% for 8N1). Then turn I²C's ACK off to show what a missing device looks like on the wire.
 

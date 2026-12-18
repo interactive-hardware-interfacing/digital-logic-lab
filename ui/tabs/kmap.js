@@ -173,7 +173,7 @@ export default {
           h('p', { class: 'hint' }, 'Click an output: 0 → 1 → X → 0.')),
         h('div', { class: 'panel grow' }, h('h2', null, 'K-map'),
           kmapSvg(fn, n, { terms: st.reveal ? min.terms : [], wrong: ans.wrong, onCell: setCell }),
-          h('p', { class: 'hint' }, 'Cells are in Gray-code order, so neighbours (including across the edges) differ in one variable. Small numbers (bottom right) are minterm indices.'))),
+          h('p', { class: 'hint' }, 'Cells are in Gray-code order, so neighbors (including across the edges) differ in one variable. Small numbers (bottom right) are minterm indices.'))),
       h('div', { class: 'row' },
         h('div', { class: 'panel grow' }, h('h2', null, 'Your answer'),
           h('div', { class: 'controls' },
@@ -212,7 +212,7 @@ export default {
     const minLits = min.terms.reduce((a, t) => a + K.literalCount(t, 4), 0);
     if (!cost) return { pass: false, msg: 'Correct function, but write it as a sum of products.' };
     if (cost.terms !== min.terms.length || cost.literals !== minLits) return { pass: false, msg: `Correct, with ${cost.literals} literals. It can be done with fewer.` };
-    return { pass: true, msg: `Minimal: ${st.expr.trim()}. Notice the corner group: the four corners are neighbours because the map wraps.` };
+    return { pass: true, msg: `Minimal: ${st.expr.trim()}. Notice the corner group: the four corners are neighbors because the map wraps.` };
   },
 
   csv(st) {
