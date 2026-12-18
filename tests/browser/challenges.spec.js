@@ -33,7 +33,20 @@ test('every tab loads', async ({ page }) => {
     // a null or undefined passed to DOM append shows up as the literal word
     const stray = await page.evaluate(() => document.getElementById('tabBody').innerText.split('\n').filter(l => /^(null|undefined)$/.test(l.trim())));
     expect(stray, id).toEqual([]);
+    await expect(page.locator('#challengeBadge'), `${id} must not start out passed`).toHaveText('Not yet');
   }
+});
+
+test('a link that already holds the answer does not tick the challenge', async ({ page }) => {
+  // A Gates link with solved: true, as someone might share or hand-edit.
+  await open(page, 'gates', state({ type: 'NAND', a: 0, b: 0, mk: 3, ma: 0, mb: 0, seen: [true, true, true, true], guess: 'AND', solved: true, miss: null }));
+  await expect(page.locator('#challengeBadge')).toHaveText('Solved in link');
+  await expect(page.locator('.sidebar a[data-tab="gates"] .done')).toHaveCount(0);
+  await click(page, 'type-AND'); // other interaction keeps it given, not earned
+  await expect(page.locator('#challengeBadge')).toHaveText('Solved in link');
+  await page.locator('#resetTab').click();
+  await expect(page.locator('#challengeBadge')).toHaveText('Not yet');
+  expect(await page.evaluate(() => localStorage.getItem('digital-logic-lab:passed'))).toBeNull();
 });
 
 test('1 binary', async ({ page }) => {
@@ -52,12 +65,21 @@ test('2 float', async ({ page }) => {
   await passed(page);
 });
 
-test('3 gates', async ({ page }) => {
+test('3 gates: guessing fails, trying rows and then naming the gate passes', async ({ page }) => {
   await open(page, 'gates');
-  for (const g of ['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR']) {
+  const MYSTERY = ['AND', 'OR', 'NAND', 'NOR', 'XOR', 'XNOR'];
+  const mystery = async () => {
+    const s = JSON.parse(decodeURIComponent((await page.evaluate(() => location.hash)).split('?s=')[1]));
+    return MYSTERY.find((_, i) => (i * 5 + 3) % 6 === s.mk);
+  };
+  // Clicking through every name without trying rows never passes: each miss brings a new gate.
+  for (const g of MYSTERY) {
     await click(page, `guess-${g}`);
-    if ((await page.locator('#challengeBadge').textContent()) === 'Passed') break;
+    await expect(page.locator('#challengeBadge')).toHaveText('Not yet');
   }
+  // Try rows 00, 01 and 11 (enough to tell all six apart), then name it.
+  await click(page, 'm-B', 'm-A');
+  await click(page, `guess-${await mystery()}`);
   await passed(page);
 });
 

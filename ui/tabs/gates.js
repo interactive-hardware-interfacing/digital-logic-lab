@@ -98,6 +98,25 @@ function cmosPanel(type, a, b) {
       h('span', null, h('i', { style: { background: 'var(--x)' } }), 'floating node')));
 }
 
+// Gates (other than `except`) that agree with the mystery gate on every row tried so far.
+function stillPossible(m, seen, except) {
+  return MYSTERY.filter(g => g !== except && [0, 1, 2, 3].every(r => !seen[r] || evalGate(g, [r >> 1, r & 1]) === evalGate(m, [r >> 1, r & 1])));
+}
+
+// A guess passes only when it is right AND the rows tried rule out every other gate, so clicking
+// through the six names does not work. Any other guess swaps in a new mystery gate.
+function judge(st, m, t) {
+  const fresh = { mk: randomCode(decode(st.mk)), ma: 0, mb: 0, seen: [true, false, false, false], guess: null, solved: false };
+  if (t === m) {
+    const others = stillPossible(m, st.seen, m);
+    if (!others.length) return { guess: t, solved: true, miss: null };
+    return { ...fresh, miss: `It was ${m}, but the rows you tried also fit ${others.join(' and ')}, so that was a lucky guess. Here is a new mystery gate: try rows until only one gate fits.` };
+  }
+  const row = [0, 1, 2, 3].find(r => evalGate(t, [r >> 1, r & 1]) !== evalGate(m, [r >> 1, r & 1]));
+  const a = row >> 1, b = row & 1;
+  return { ...fresh, miss: `Not ${t}: it was ${m}. Row A=${a} B=${b} tells them apart (${t} gives ${evalGate(t, [a, b])}, ${m} gives ${evalGate(m, [a, b])})${st.seen[row] ? ', and you had tried it' : ''}. Here is a new mystery gate.` };
+}
+
 function mysteryPanel(st, api) {
   const m = MYSTERY[decode(st.mk)] || 'AND';
   const out = evalGate(m, [st.ma, st.mb]);
@@ -127,14 +146,15 @@ function mysteryPanel(st, api) {
         h('p', { style: { marginTop: 0 } }, 'Which gate is it?'),
         h('div', { class: 'controls' }, MYSTERY.map(t => h('button', {
           class: 'btn', 'data-key': `guess-${t}`, 'aria-pressed': String(st.guess === t),
-          onclick: () => api.set({ guess: t, solved: t === m }),
+          onclick: () => api.set(judge(st, m, t)),
         }, t))),
-        st.guess && !st.solved ? h('p', { class: 'err' }, `Not ${st.guess}. Which rows tell those two apart?`) : null,
+        st.miss ? h('p', { class: 'err' }, st.miss) : null,
+        !st.solved ? h('p', { class: 'hint' }, 'A guess counts only when the rows you have tried rule out every other gate. A wrong or lucky guess brings a new mystery gate.') : null,
         st.solved ? h('p', { class: 'ok' }, `Yes, it is ${m}.`) : null,
         h('button', {
           class: 'btn ghost small', 'data-key': 'new-mystery', style: { marginTop: '8px' },
           onclick: () => {
-            api.set({ mk: randomCode(decode(st.mk)), guess: null, solved: false, seen: [false, false, false, false] });
+            api.set({ mk: randomCode(decode(st.mk)), ma: 0, mb: 0, guess: null, solved: false, miss: null, seen: [true, false, false, false] });
           },
         }, 'New mystery gate'))));
 }
@@ -142,7 +162,7 @@ function mysteryPanel(st, api) {
 export default {
   defaults: () => ({
     type: 'NAND', a: 0, b: 0,
-    mk: randomCode(), ma: 0, mb: 0, seen: [true, false, false, false], guess: null, solved: false,
+    mk: randomCode(), ma: 0, mb: 0, seen: [true, false, false, false], guess: null, solved: false, miss: null,
   }),
 
   render(root, st, api) {

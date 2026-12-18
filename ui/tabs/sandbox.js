@@ -241,7 +241,7 @@ export default {
   },
 
   check(st) {
-    const done = st.passed || [];
+    const done = (st.passed || []).filter(t => K.TASKS[t]);
     const cur = K.checkTask(st.task, { comps: st.comps, wires: st.wires });
     if (cur.pass || done.length) return { pass: true, msg: `Tasks done: ${done.map(t => K.TASKS[t].title).join('; ') || K.TASKS[st.task].title}. Try another from the Task menu.` };
     return { pass: false, msg: st.task === 'free' ? 'Pick a build task from the Task menu.' : 'Build the circuit; the Check panel says what is still wrong.' };

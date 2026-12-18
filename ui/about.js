@@ -34,14 +34,15 @@ const GENERAL = [
       'Logic 1 is green, logic 0 is grey, and unknown (X) is orange and hatched.',
       'Bit 0 is the least significant bit and is drawn on the right, as numbers are written.',
       'Times are in nanoseconds unless a tab says otherwise. Gate delays are round, illustrative numbers, not those of any logic family.',
-      'Every setting is kept in the page\u2019s link, so a copied link reopens exactly that setup. Challenge ticks in the sidebar are kept in this browser only.',
+      'Every setting is kept in the page\u2019s link, so a copied link reopens exactly that setup. A \u2713 in the sidebar marks a challenge passed in this browser. Ticks are kept only in this browser\u2019s storage, and a link that already holds the answer does not earn one. They are a self-check, not proof of work: anyone can edit their own browser storage.',
     ],
   },
   {
     id: 'checks', title: 'How the numbers are checked',
     items: [
       'Engine tests (npm test) check results against independent references: JavaScript integer arithmetic for every 8-bit pattern and thousands of additions, the browser\u2019s own 32-bit floats, a brute-force search for every three-variable K-map, an edge-triggered model for the gate-level flip-flop, and hand-derived timing for the adder and the hazard.',
-      'Browser tests (Playwright) open every tab, fail on any console error, solve each challenge by clicking as a student would, and check the layout at phone width.',
+      'Browser tests (Playwright) open every tab, fail on any console error, solve each challenge by clicking as a student would, and check the layout at phone width. They run on the source and on the exact copy that is published.',
+      'Reference checks in Python compare half-precision encoding with NumPy, fixed-point rounding with Python\u2019s own rounding, and K-map answers with an exhaustive search, on thousands of seeded cases.',
       'Both run on every change to the repository, and the site is only updated when both pass.',
     ],
   },

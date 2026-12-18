@@ -55,7 +55,7 @@ function buildSidebar() {
       h('span', { class: 'num' }, String(t.num)),
       h('span', null, t.title),
       t.status === 'planned' ? h('span', { class: 'soon' }, t.phase === 'stretch' ? 'later' : 'soon') : null,
-      passed.has(t.id) ? h('span', { class: 'done', 'aria-label': 'challenge passed' }, '✓') : null));
+      passed.has(t.id) ? h('span', { class: 'done', 'aria-label': 'challenge passed', title: 'Challenge passed in this browser' }, '✓') : null));
     }
   }
 }
@@ -86,6 +86,7 @@ function render() {
   } catch (e) {
     console.error(e);
     current.state = current.mod.defaults();
+    current.givenPass = false;
     try {
       draw();
       toast('These settings did not work on this tab, so it was reset');
@@ -117,16 +118,29 @@ function draw() {
   writeHash();
 }
 
+// A challenge counts only when it goes from not passed to passed on this page. A link that opens
+// with the answer already in it (shared by someone else, or edited by hand) shows that, but does not
+// tick the sidebar until the student resets and solves it. Ticks live in this browser's storage and
+// can be edited there too: they are a self-check for students, not proof for grading.
+function checkOf(cur) {
+  try { return !!(cur.mod.check && cur.mod.check(cur.state).pass); } catch { return false; }
+}
+
 function runCheck() {
   const { meta, mod, state } = current;
   const res = mod.check ? mod.check(state) : { pass: false, msg: '' };
+  if (!res.pass) current.givenPass = false; // once it stops passing, a new pass is the student's own
+  const given = res.pass && current.givenPass && !passed.has(meta.id);
+  const ok = res.pass && !given;
   const box = $('challenge');
-  box.classList.toggle('pass', !!res.pass);
+  box.classList.toggle('pass', ok);
   const badge = $('challengeBadge');
-  badge.textContent = res.pass ? 'Passed' : 'Not yet';
-  badge.classList.toggle('pass', !!res.pass);
-  $('challengeMsg').textContent = res.msg || '';
-  if (res.pass && !passed.has(meta.id)) {
+  badge.textContent = ok ? 'Passed' : given ? 'Solved in link' : 'Not yet';
+  badge.classList.toggle('pass', ok);
+  $('challengeMsg').textContent = given
+    ? 'This link opened with the challenge already solved, so it does not count here. Press Reset and solve it yourself.'
+    : res.msg || '';
+  if (ok && !passed.has(meta.id)) {
     passed.add(meta.id);
     savePassed(passed);
     buildSidebar();
@@ -192,6 +206,7 @@ async function open(id, state) {
     const mod = await loadModule(meta.id);
     const base = mod.defaults();
     current = { meta, mod, state: state ? mergeState(base, state) : base };
+    current.givenPass = checkOf(current);
     $('exportCsv').hidden = !mod.csv;
     render();
   } else {
@@ -310,6 +325,7 @@ function wireActions() {
   $('resetTab').addEventListener('click', () => {
     if (!current) return;
     current.state = current.mod.defaults();
+    current.givenPass = false;
     render();
     toast('Tab reset');
   });

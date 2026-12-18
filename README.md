@@ -44,8 +44,9 @@ python3 -m http.server 8000
 The site is deployed to GitHub Pages by the `deploy` job in `.github/workflows/test.yml`, at
 https://interactive-hardware-interfacing.github.io/digital-logic-lab/
 
-- It runs on every push to `main`, after the engine and browser tests pass. A failing test blocks the deploy, and the live site keeps the last good version.
-- It uploads only `index.html`, `topics.json`, `LICENSE`, `ui/` and `engine/`. Tests, package files and `docs/` (the instructor notes, which include challenge answers) are not put on the site. They are still public in the repository.
+- It runs on every push to `main`, after the engine, reference and browser tests pass. A failing test blocks the deploy, and the live site keeps the last good version.
+- `scripts/build-site.mjs` builds the upload: only `index.html`, `topics.json`, `LICENSE`, `ui/` and `engine/`. It then runs `scripts/stamp-version.mjs`, which adds `?v=<commit>` to every module import, the stylesheet and the `topics.json` fetch in that copy, so a browser never mixes files from two deploys. The source itself is unchanged and needs no build step. Tests, package files and `docs/` (the instructor notes, which include challenge answers) are not put on the site. They are still public in the repository.
+- After deploying, `scripts/smoke-live.mjs` checks the live site: it waits until Pages serves this commit's `index.html`, then fetches every module the page can load (each import, and every tab in `topics.json`) at its stamped URL, and confirms that `docs/` and the tests are not published. If any of that fails, the run is marked failed even though the deploy went through.
 - Repository setting needed once: Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 - To redeploy without a code change, run the workflow from the Actions tab (Run workflow).
 
@@ -55,11 +56,11 @@ Every change is saved in the URL hash (`#/kmap?s=…`). **Copy link** in the top
 
 **Export JSON** downloads the tab's state and whether the challenge was passed. **Export CSV** downloads the truth table or waveform data for lab reports.
 
-Passed challenges are ticked in the sidebar. The ticks are kept in the browser's local storage, so they belong to that student and that browser only.
+Passed challenges are ticked in the sidebar. The ticks are kept in the browser's local storage, so they belong to that student and that browser only. A challenge counts only when it goes from not passed to passed on the page: a link that opens with the answer already in it shows "Solved in link" and earns no tick until the tab is reset and solved. Everything runs in the browser, so ticks and exported JSON can still be edited by a determined student; treat them as a self-check, not proof.
 
 ## Tests
 
-There are two suites, and GitHub Actions runs both on every push (`.github/workflows/test.yml`).
+There are three suites, and GitHub Actions runs them all on every push and pull request (`.github/workflows/test.yml`).
 
 **Engine tests.** The simulation and math live in `engine/` with no DOM access, so they run in Node 18 or later with no dependencies:
 
@@ -77,7 +78,20 @@ npm run test:browser
 CHROME_PATH=/path/to/chrome npm run test:browser
 ```
 
+CI runs the browser tests twice: on the source, and on the copy that is deployed (built and stamped by `scripts/build-site.mjs`). To do the second locally:
+
+```sh
+node scripts/build-site.mjs _site test && SITE_DIR=_site npm run test:browser
+```
+
 If a browser test fails in CI, the HTML report is attached to the run as an artifact.
+
+**Reference checks.** `tests/reference/check.py` compares the engine with code it shares nothing with, on a fixed seeded set of inputs: half-precision encoding against NumPy's `float16` (about 100,000 values, including ties, subnormals and overflow), fixed-point rounding and saturation against Python's `round()` (20,000 values, half of them exact ties), and K-map covers for 2,000 random 2- to 4-variable functions against an exhaustive search (each cover must be correct and as small as the true minimum). It needs Python 3 and NumPy:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r tests/reference/requirements.txt
+.venv/bin/python tests/reference/check.py          # or pass another seed: check.py 12345
+```
 
 The engine tests check results against independent references, not against themselves:
 
@@ -95,7 +109,6 @@ The engine tests check results against independent references, not against thems
 - The sandbox: a reference circuit for each build task passes and common wrong ones fail; latches hold state; flip-flops capture only on rising edges.
 - The CPU: assembler encoding and errors, T-state timing of fetch and execute, every ALU instruction against JS arithmetic, the examples' outputs, and the sum-to-n challenge against a reference solution.
 
-GitHub Actions runs the tests on every push (`.github/workflows/test.yml`).
 
 ## Layout
 
@@ -108,6 +121,8 @@ ui/                 app.js (router, URL state), components, schematic drawing, s
 ui/tabs/<id>.js     one module per tab
 tests/              node:test unit tests for engine/
 tests/browser/      Playwright tests for every tab
+tests/reference/    Python checks against NumPy and exhaustive search
+scripts/            build, cache-busting stamp and live-site check used by CI
 docs/instructor.md  learning goals, demos and assignments per tab
 ```
 

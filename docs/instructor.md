@@ -6,7 +6,7 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 ## Ways to use the challenges
 
-- **Homework check:** students click Export JSON after passing a challenge and upload the file. It records the tab state and `challengePassed: true`.
+- **Homework check:** students click Export JSON after passing a challenge and upload the file. It records the tab state and `challengePassed: true`. The site has no server, so a student who wants to can edit the file or their browser storage. A link that already contains the answer does not tick the challenge, but treat the export as a low-stakes self-check, not proof. For graded work, ask for the reasoning too, or use the variations below.
 - **Starting points:** set up a tab, click Copy link and post the link. Students open the tab already configured.
 - **Lab reports:** Export CSV gives the truth table or waveform data, ready to plot.
 
@@ -38,7 +38,7 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 **In class:** on NAND, set A = 1, B = 0. One PMOS pulls Y up and the NMOS stack is broken, which leaves a floating middle node (orange). Tie this back to the MOSFET-as-switch idea from the LED I–V lab.
 
-**Challenge note:** the mystery gate is random for each student and is scrambled in the shared link. A good strategy question: what is the fewest rows needed to tell all six apart? Answer: three, namely 00, 11, and either 01 or 10. No pair of rows separates all six. Rows 01 and 10 always give the same output, because all six gates are symmetric.
+**Challenge note:** the mystery gate is random for each student and is scrambled in the shared link. A good strategy question: what is the fewest rows needed to tell all six apart? Answer: three, namely 00, 11, and either 01 or 10. No pair of rows separates all six. Rows 01 and 10 always give the same output, because all six gates are symmetric. A guess passes only if the rows already tried rule out every other gate; a wrong or lucky guess explains which row would have told them apart and brings a new mystery gate, so clicking through the six names does not work.
 
 ## 4. Boolean algebra and K-maps
 
