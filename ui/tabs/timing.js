@@ -24,7 +24,7 @@ function run(st) {
   }
   const init = evaluate(nl, st.prev);
   const stim = ['A', 'B', 'C'].filter(n => st.prev[n] !== now[n]).map(n => ({ t: T0, net: n, value: now[n] }));
-  return { ...simulate(nl, stim, { initial: init }), nl };
+  return { ...simulate(nl, stim, { initial: init, delay: st.inertial ? 'inertial' : 'transport' }), nl };
 }
 
 function play(api, until) {
@@ -81,7 +81,7 @@ function schematic(r, t, consensus) {
 }
 
 export default {
-  defaults: () => ({ a: 1, b: 1, c: 1, consensus: false, d: { NOT: 2, AND: 2, OR: 2 }, prev: null, tview: 0, glitchKey: null, fixed: false }),
+  defaults: () => ({ a: 1, b: 1, c: 1, consensus: false, d: { NOT: 2, AND: 2, OR: 2 }, prev: null, tview: 0, glitchKey: null, fixed: false, inertial: false }),
 
   render(root, st, api) {
     const r = run(st);
@@ -130,6 +130,9 @@ export default {
             h('label', { style: { display: 'block', marginBottom: '8px' } },
               h('input', { type: 'checkbox', checked: st.consensus, 'data-key': 'tm-cons', onchange: e => api.set({ consensus: e.target.checked, prev: null, tview: tEnd }) }),
               ' Add consensus term BC'),
+            h('label', { style: { display: 'block', marginBottom: '8px' } },
+              h('input', { type: 'checkbox', checked: st.inertial, 'data-key': 'tm-inertial', onchange: e => api.set({ inertial: e.target.checked, prev: null, tview: tEnd }) }),
+              ' Inertial delay (gates swallow pulses shorter than their delay)'),
             h('div', { class: 'controls' }, h('span', { class: 'hint', style: { margin: 0 } }, 'Gate delays (ns):'),
               ['NOT', 'AND', 'OR'].map(k => h('label', null, h('span', { class: 'mono' }, k),
                 h('input', { type: 'range', min: 1, max: 6, step: 1, value: st.d[k], style: { width: '90px' }, 'data-key': `tm-d-${k}`, 'aria-label': `${k} delay`, oninput: e => setDelay(k, Number(e.target.value)) }),
@@ -142,7 +145,9 @@ export default {
         h('p', { class: glitches ? 'err' : 'hint' }, explain),
         h('h3', { style: { margin: '14px 0 4px' } }, 'Waveforms'),
         waveform(traces, 0, tEnd, { marks: [t], glitches: { F: spans } }),
-        h('p', { class: 'hint' }, 'The shaded band on F is the glitch, and the dashed line is the time shown in the circuit. The glitch is exactly as wide as the inverter delay: try NOT = 1 and NOT = 6.')));
+        h('p', { class: 'hint' }, st.inertial
+          ? 'Inertial delay: a gate ignores an input pulse shorter than its own delay, as real gates roughly do. The gap is as wide as the inverter delay, so it reaches F only if NOT is at least as slow as OR: try NOT = 1 with OR = 3.'
+          : 'The shaded band on F is the glitch, and the dashed line is the time shown in the circuit. With transport delay every pulse gets through, so the glitch is exactly as wide as the inverter delay: try NOT = 1 and NOT = 6. Real gates also filter very short pulses: tick Inertial delay to see that.')));
   },
 
   check(st) {

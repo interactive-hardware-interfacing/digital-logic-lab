@@ -67,7 +67,36 @@ function markSidebar() {
 }
 
 // ---------- Rendering ----------
+// A shared or bookmarked link carries the tab's settings. Old links (made before a tab changed) and
+// hand-edited ones can hold values the tab does not expect, so a value whose kind (number, string,
+// object, array) differs from the default is dropped, and a tab that still fails to draw is reset.
+const kindOf = v => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+function mergeState(base, state) {
+  if (kindOf(state) !== 'object') return base;
+  const out = { ...base, ...state };
+  for (const k of Object.keys(base)) {
+    if (base[k] !== null && kindOf(out[k]) !== kindOf(base[k])) out[k] = base[k];
+  }
+  return out;
+}
+
 function render() {
+  try {
+    draw();
+  } catch (e) {
+    console.error(e);
+    current.state = current.mod.defaults();
+    try {
+      draw();
+      toast('These settings did not work on this tab, so it was reset');
+    } catch (e2) {
+      console.error(e2);
+      clear($('tabBody')).appendChild(h('p', { class: 'err' }, 'This tab failed to load. Please use the Report menu to tell us.'));
+    }
+  }
+}
+
+function draw() {
   const { meta, mod, state } = current;
   // Keep focus and caret across re-renders (elements carry data-key).
   const active = document.activeElement;
@@ -162,7 +191,7 @@ async function open(id, state) {
     $('theoryBody').innerHTML = meta.theory || '';
     const mod = await loadModule(meta.id);
     const base = mod.defaults();
-    current = { meta, mod, state: state ? { ...base, ...state } : base };
+    current = { meta, mod, state: state ? mergeState(base, state) : base };
     $('exportCsv').hidden = !mod.csv;
     render();
   } else {
@@ -172,7 +201,7 @@ async function open(id, state) {
     $('exportCsv').hidden = true;
     clear($('tabBody')).appendChild(h('div', { class: 'planned-note' },
       h('p', null, `This tab is planned for ${meta.phase === 'stretch' ? 'a later build phase' : `build phase ${meta.phase}`}.`),
-      h('p', null, 'Tabs 1–15 are ready now.')));
+      h('p', null, 'The other tabs in the list are ready now.')));
     history.replaceState(null, '', `#/${meta.id}`);
   }
   markSidebar();

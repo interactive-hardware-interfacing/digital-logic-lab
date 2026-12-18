@@ -66,7 +66,7 @@ export function validate(fsm) {
       const m = fsm.transitions.filter(t => t.from === s.id && !condError(fsm, t.cond) && evalCond(fsm, t.cond, iv));
       const label = fsm.inputs.map(n => `${n}=${iv[n]}`).join(' ') || 'always';
       if (m.length > 1) problems.push({ kind: 'conflict', state: s.id, msg: `${s.id}, ${label}: ${m.length} transitions match (${m.map(t => t.to).join(', ')}). Only the first is used.` });
-      else if (m.length === 0) problems.push({ kind: 'gap', state: s.id, msg: `${s.id}, ${label}: no transition, so it stays in ${s.id}.` });
+      else if (m.length === 0) problems.push({ kind: 'gap', state: s.id, msg: `${s.id}, ${label}: no transition, so it stays in ${s.id}${fsm.type === 'mealy' && fsm.outputs.length ? ' and every output is 0' : ''}.` });
     }
   }
   return problems;

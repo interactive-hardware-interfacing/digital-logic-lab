@@ -61,6 +61,7 @@ export function assemble(src) {
     lineOf[addr] = it.line;
     const resolve = t => {
       if (t === '') return null;
+      if (/^-\s*\w/.test(t)) { errors.push({ line: it.line, msg: `Negative numbers are not allowed ("${t}"). Write the byte in two\u2019s complement instead, e.g. 255 for -1.` }); return 0; }
       const n = num(t);
       if (n !== null) return n;
       const l = labels[t.toLowerCase()];

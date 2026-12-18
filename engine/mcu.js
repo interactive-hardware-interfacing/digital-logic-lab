@@ -134,11 +134,16 @@ export function execute(src, regs, buttons) {
 }
 
 // ---------- Timer / PWM ----------
-// Fast PWM: the counter runs 0..TOP and wraps; the output is high while count < OCR.
+// Fast PWM, non-inverting, as on AVR (ATmega328P and relatives): the counter runs 0..TOP and wraps.
+// The pin is set at BOTTOM (count 0) and cleared on the compare match with OCR, so it is high for
+// counts 0..OCR: OCR + 1 of the TOP + 1 ticks. OCR = TOP gives a constant high; OCR = 0 still gives a
+// one-tick pulse, so 0% needs the pin disconnected or inverting mode. (Some other families, such as
+// STM32, use duty = CCR / (ARR + 1) instead.)
 export function pwm({ fclk, prescaler, top, ocr }) {
   const tick = prescaler / fclk;
   const period = (top + 1) * tick;
-  const duty = Math.min(1, Math.max(0, ocr / (top + 1)));
+  const o = Math.min(top, Math.max(0, ocr));
+  const duty = (o + 1) / (top + 1);
   return { tick, period, freq: 1 / period, duty, resolutionBits: Math.log2(top + 1) };
 }
 

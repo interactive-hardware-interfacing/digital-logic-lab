@@ -92,3 +92,11 @@ test('loads set the zero flag', () => {
 test('a program that never halts is caught', () => {
   assert.equal(C.checkSumToN(C.assemble('loop: JMP loop').mem).pass, false);
 });
+
+test('a negative operand gets a clear message, not "unknown label"', () => {
+  for (const src of ['DB -1', 'LDI -3']) {
+    const msgs = C.assemble(src).errors.map(e => e.msg).join(' ');
+    assert.match(msgs, /Negative numbers are not allowed/);
+    assert.doesNotMatch(msgs, /Unknown label/);
+  }
+});

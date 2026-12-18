@@ -313,6 +313,10 @@ export default {
             : h('div', { class: 'io' }, m.inputs.map(n => switchEl(n, st.inp[n] ?? 0, v => api.set({ inp: { ...st.inp, [n]: v } }), `fsm-in-${n}`))),
           h('div', { class: 'io', style: { marginTop: '8px' } }, m.outputs.map(o => ledEl(o, live.outputs[o] ? 1 : 0))),
           h('p', { class: 'hint' }, m.type === 'mealy' ? 'Mealy outputs depend on the current state and the inputs right now.' : 'Moore outputs depend only on the current state.'),
+          m.type === 'mealy' && !isRobot && !live.transition && m.inputs.some(n => st.inp[n])
+            ? h('p', { class: 'err' }, `No transition matches ${m.inputs.map(n => `${n}=${st.inp[n] ?? 0}`).join(' ')} in ${st.cur}: the next clock keeps it in ${st.cur} with every output 0.` +
+              (st.ex === 'vending' && m.inputs.every(n => st.inp[n]) ? ' This design assumes one coin per clock, so both coins at once are lost. Add a transition for N D if you want to handle it.' : ''))
+            : null,
           h('div', { class: 'controls' },
             h('button', { class: 'btn primary', 'data-key': 'fsm-clock', onclick: clock }, 'Clock ↑'),
             h('button', { class: 'btn', 'aria-pressed': String(st.running), 'data-key': 'fsm-run', onclick: () => api.set({ running: !st.running }) }, st.running ? 'Stop' : 'Run'),
@@ -325,7 +329,7 @@ export default {
           isRobot ? h('div', { style: { marginTop: '10px' } }, arena(st),
             h('p', { class: 'hint' }, `Tick ${st.robot.ticks} · ${st.robot.hits} collisions. Each clock reads the bumpers, then the outputs drive the wheels for one tick.`)) : null,
           st.ex === 'traffic' ? h('div', { style: { marginTop: '10px' } }, trafficLights(live.outputs), h('p', { class: 'hint' }, 'C = a car is waiting on the side street. T = the timer has expired.')) : null,
-          st.ex === 'vending' ? h('p', { class: 'hint' }, 'N = nickel inserted this cycle, D = dime. V = vend, C = return 5¢ change. Set a coin, clock once, then clear it.') : null)),
+          st.ex === 'vending' ? h('p', { class: 'hint' }, 'N = nickel inserted this cycle, D = dime. V = vend, C = return 5¢ change. Set one coin, clock once, then clear it. The design assumes at most one coin per clock.') : null)),
       h('div', { class: 'panel' },
         h('h2', null, 'Trace'),
         st.trace.length

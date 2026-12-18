@@ -74,6 +74,8 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 **In class:** with B = C = 1, drop A from 1 to 0 and point to the shaded glitch on F. Move the NOT delay slider and show that the glitch width equals the inverter delay. Then add BC and repeat.
 
+**Delay models:** the tab starts with transport delay, where every pulse gets through. Ticking *Inertial delay* makes each gate ignore pulses shorter than its own delay, which is closer to real gates: with NOT = 1 and OR = 3 the glitch disappears without the consensus term. Good discussion point: the hazard is still in the logic, and a slightly slower inverter brings it back.
+
 **Challenge note:** the hazard appears only when A falls with B = C = 1. A rising A does not glitch with equal AND delays, because AB turns on before A'C turns off. Ask students to explain why.
 
 **Link forward:** clocked design hides most glitches. They still matter on asynchronous inputs, such as microcontroller interrupt pins (tab 13).
@@ -98,7 +100,7 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 **Goals:** state diagrams and state tables; Moore vs Mealy; completeness and determinism; testing with sequences.
 
-**In class:** run the robot. Then delete the `L'R` transition: a bump on the right side alone no longer leads anywhere, so after such a bump the robot keeps pushing in FWD (the trace shows R = 1 with no state change), and the editor lists that input combination as a gap. Then use the traffic light to show a Moore machine waiting on its inputs.
+**In class:** run the robot. Then delete the `L'R` transition: a bump on the right side alone no longer leads anywhere, so after such a bump the robot keeps pushing in FWD (the trace shows R = 1 with no state change), and the editor lists that input combination as a gap. Then use the traffic light to show a Moore machine waiting on its inputs. In the vending machine (Mealy), set N and D together: the tab warns that no transition matches, so the next clock keeps the state and outputs 0, losing both coins. The design assumes one coin per clock; adding an `N D` transition is a good exercise.
 
 **Challenge note:** a minimal overlapping 101 detector has 4 states as Moore and 3 as Mealy. The checker runs every input string up to 9 bits, so a machine that forgets overlaps (10101) fails with a counterexample. It accepts any correct machine, minimal or not.
 
@@ -114,9 +116,9 @@ The answer notes below are visible to anyone who opens the repository. If that m
 
 ## 12. Timers and PWM
 
-**Goals:** a timer is a counter; f_PWM = f_clk / (prescaler × (TOP + 1)); duty = OCR / (TOP + 1); the resolution vs frequency trade-off.
+**Goals:** a timer is a counter; f_PWM = f_clk / (prescaler × (TOP + 1)); duty = (OCR + 1) / (TOP + 1), the AVR fast-PWM rule (the tab says so); the resolution vs frequency trade-off.
 
-**Challenge note:** with the 8-bit timer the only way to 1 kHz is prescaler 64 and TOP 249; OCR 62 or 63 is within 1% of 25%. The 16-bit timer also allows prescaler 8 with TOP 1999 (OCR 500), or prescaler 1 with TOP 15999 (OCR 4000).
+**Challenge note:** with the 8-bit timer the only way to 1 kHz is prescaler 64 and TOP 249; OCR 61 or 62 is within 1% of 25% (24.8% and 25.2%). The 16-bit timer also allows prescaler 8 with TOP 1999 (OCR 499), or prescaler 1 with TOP 15999 (OCR 3999).
 
 **Exercise:** the motor panel is a first-order model. Ask students to find the lowest PWM frequency that keeps ripple under 2% for the 40 ms motor.
 
@@ -177,6 +179,8 @@ The common bug is forgetting n = 0. The check names the failing n.
 **Goals:** design from a specification; universality of NAND and NOR; seeing feedback turn logic into memory.
 
 **How it simulates:** zero delay, iterated to a fixed point from the previous values, so latches hold. Gate outputs start at X until something sets them; D flip-flops power up at 0, as FPGA registers do. For delays and glitches, point students back to tabs 6 to 8.
+
+**Races:** with no delays, the order in which gates update stands in for which one is faster. The sandbox settles twice, in opposite orders, and any output that differs is shown as X with a race warning. To show it, build the NOR latch with S and R both wired to one switch: turning that switch on gives Q = Q' = 0, and turning it off releases both at once, so Q becomes X. Two separate switches never race, because each flip settles before the next.
 
 **Tasks and reference answers** (the check reports when a design uses more parts than needed):
 

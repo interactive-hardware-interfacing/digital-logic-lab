@@ -81,7 +81,10 @@ export function truthTable(nl) {
 // ---------- Event-driven simulation with transport delay ----------
 // stimulus: [{ t, net, value }]. Starts from `initial` (a steady state) or all-X.
 // Returns { history: { net: [{t, v}] }, settleTime, final }.
-export function simulate(nl, stimulus, { initial = null, until = Infinity, maxEvents = 100000 } = {}) {
+// delay: 'transport' (default) passes every pulse, however short, after the gate's delay.
+// 'inertial' is closer to a real gate: a new result cancels any change still on its way to the
+// output, so a pulse narrower than the gate's own delay never appears there.
+export function simulate(nl, stimulus, { initial = null, until = Infinity, maxEvents = 100000, delay = 'transport' } = {}) {
   const fanout = new Map();
   for (const g of nl.gates) for (const n of g.in) {
     if (!fanout.has(n)) fanout.set(n, []);
@@ -115,6 +118,10 @@ export function simulate(nl, stimulus, { initial = null, until = Infinity, maxEv
     if (ev.gate) {
       const g = ev.gate;
       const out = evalGate(g.type, g.in.map(n => v[n]));
+      if (delay === 'inertial') {
+        for (let i = queue.length - 1; i >= 0; i--) if (!queue[i].gate && queue[i].net === g.out && queue[i].t > ev.t) queue.splice(i, 1);
+        if (out === v[g.out]) continue;
+      }
       push({ t: ev.t + (g.delay ?? 1), net: g.out, value: out });
       continue;
     }

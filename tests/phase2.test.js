@@ -195,9 +195,11 @@ test('pins: outputs read back, inputs float without a pull-up, buttons pull low'
 });
 
 test('PWM frequency and duty cycle', () => {
-  const r = M.pwm({ fclk: 16e6, prescaler: 64, top: 249, ocr: 63 });
+  const r = M.pwm({ fclk: 16e6, prescaler: 64, top: 249, ocr: 62 });
   assert.ok(Math.abs(r.freq - 1000) < 1e-9);
-  assert.ok(Math.abs(r.duty - 0.252) < 1e-12);
+  assert.ok(Math.abs(r.duty - 0.252) < 1e-12); // AVR fast PWM: (OCR + 1) / (TOP + 1) = 63 / 250
+  assert.equal(M.pwm({ fclk: 16e6, prescaler: 1, top: 255, ocr: 255 }).duty, 1); // OCR = TOP: always high
+  assert.equal(M.pwm({ fclk: 16e6, prescaler: 1, top: 255, ocr: 0 }).duty, 1 / 256); // OCR = 0: one-tick pulse
   const slow = M.motorUnderPwm({ period: 0.02, duty: 0.25, tau: 0.05 });
   const fast = M.motorUnderPwm({ period: 0.001, duty: 0.25, tau: 0.05 });
   assert.ok(Math.abs(fast.mean - 0.25) < 0.01);
@@ -294,4 +296,13 @@ test('ADC quantization and SAR agree for random inputs', () => {
   assert.equal(wrong.firstWrong, 0);
   assert.equal(A.sarWithDecisions(2.3, 8, 5, A.sarSteps(2.3, 8, 5).steps.map(s => s.keep)).code, 117);
   assert.ok(Math.abs(A.sqnrDb(8) - 49.92) < 1e-9);
+});
+
+test('a Mealy gap is reported with its outputs, and both coins at once are flagged', () => {
+  const vm = F.EXAMPLES.vending.machine;
+  const r = F.step(vm, 'S5', { N: 1, D: 1 });
+  assert.equal(r.transition, null);
+  assert.deepEqual(r.outputs, { V: 0, C: 0 });
+  const gap = F.validate(vm).find(p => p.kind === 'gap' && p.msg.startsWith('S5, N=1 D=1'));
+  assert.match(gap.msg, /every output is 0/);
 });

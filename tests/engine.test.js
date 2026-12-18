@@ -78,6 +78,16 @@ test('half precision landmarks and rounding', () => {
   assert.equal(num.floatDecode(num.floatEncode(2049, 'half'), 'half').value, 2048);
 });
 
+test('fixed point rounds ties to even, symmetrically, with no -0', () => {
+  // Q3.4 steps are 1/16; these inputs sit exactly halfway between two steps.
+  const cases = [[0.03125, 0], [-0.03125, 0], [0.09375, 0.125], [-0.09375, -0.125], [0.15625, 0.125], [-0.15625, -0.125]];
+  for (const [x, want] of cases) {
+    const q = num.fixedQuantize(x, 8, 4);
+    assert.ok(Object.is(q.value, want), `${x} -> ${q.value}, expected ${want}`);
+    assert.ok(!Object.is(q.raw, -0));
+  }
+});
+
 test('fixed point quantization', () => {
   const q = num.fixedQuantize(0.3, 8, 4); // Q3.4
   assert.equal(q.value, 0.3125);
@@ -299,4 +309,17 @@ test('checker reports differing rows', () => {
   assert.equal(r.pass, false);
   assert.equal(r.failures.length, 2);
   assert.ok(compareTables(target, target).pass);
+});
+
+test('inertial delay swallows a pulse narrower than the gate delay; transport passes it', () => {
+  // The hazard's gap on F is as wide as the inverter delay (1 ns here); the OR gate takes 6 ns.
+  const nl = blk.hazardCircuit({ NOT: 1, AND: 2, OR: 6 }, false);
+  const init = evaluate(nl, { A: 1, B: 1, C: 1 });
+  const stim = [{ t: 2, net: 'A', value: 0 }];
+  assert.equal(countGlitches(simulate(nl, stim, { initial: init }).history.F, 2), 1);
+  assert.equal(countGlitches(simulate(nl, stim, { initial: init, delay: 'inertial' }).history.F, 2), 0);
+  // A gap at least as wide as the OR delay still gets through.
+  const nl2 = blk.hazardCircuit({ NOT: 3, AND: 2, OR: 3 }, false);
+  const init2 = evaluate(nl2, { A: 1, B: 1, C: 1 });
+  assert.equal(countGlitches(simulate(nl2, stim, { initial: init2, delay: 'inertial' }).history.F, 2), 1);
 });

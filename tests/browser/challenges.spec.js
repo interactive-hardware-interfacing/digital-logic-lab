@@ -148,7 +148,7 @@ test('12 pwm', async ({ page }) => {
   await open(page, 'pwm');
   await page.selectOption(key('pw-pre'), '64');
   await page.fill(key('pw-top'), '249'); await page.press(key('pw-top'), 'Enter');
-  await page.fill(key('pw-ocr'), '63'); await page.press(key('pw-ocr'), 'Enter');
+  await page.fill(key('pw-ocr'), '62'); await page.press(key('pw-ocr'), 'Enter');
   await passed(page);
 });
 
@@ -220,6 +220,31 @@ test('17 sandbox: wire XOR from four NANDs, then a clock divider', async ({ page
   await expect(page.locator('#tabBody')).toContainText('Q toggles on every rising edge');
   await page.locator('[data-comp="c1"] text').first().click(); // one clock pulse
   await expect(page.locator('#tabBody')).toContainText('Q=1');
+});
+
+test('a bad or out-of-date shared link resets the tab instead of breaking it', async ({ page }) => {
+  test.setTimeout(180_000);
+  const uncaught = [];
+  page.on('pageerror', e => uncaught.push(String(e)));
+  await page.goto('index.html');
+  const ids = await page.$$eval('.sidebar a[data-tab]', as => as.map(a => a.dataset.tab));
+  for (const id of ids) {
+    await open(page, id);
+    const hash = await page.evaluate(() => location.hash);
+    if (!hash.includes('?s=')) continue;
+    const good = JSON.parse(decodeURIComponent(hash.split('?s=')[1]));
+    for (const k of Object.keys(good)) {
+      for (const bad of [null, 'x', 7, [], {}]) {
+        await page.evaluate(h => { location.hash = h; }, `#/${id}${state({ ...good, [k]: bad })}`);
+        await page.waitForTimeout(15);
+        const body = await page.locator('#tabBody').innerText();
+        expect(body.trim().length, `${id} ${k}=${JSON.stringify(bad)}`).toBeGreaterThan(20);
+        expect(body, `${id} ${k}=${JSON.stringify(bad)}`).not.toContain('This tab failed to load');
+      }
+    }
+  }
+  expect(uncaught, uncaught.join('\n')).toEqual([]);
+  errors.length = 0; // the shell logs what it recovered from; uncaught errors are checked above
 });
 
 test('light/dark toggle switches the theme and remembers it', async ({ page }) => {

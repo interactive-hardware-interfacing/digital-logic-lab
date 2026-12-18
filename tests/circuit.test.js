@@ -100,3 +100,43 @@ test('validWire rejects a second driver on an input', () => {
   const w = { from: [c.comps[1].id, 0], to: ['x', 0] };
   assert.match(K.validWire({ ...c, wires: [...c.wires, w] }, w), /already connected/);
 });
+
+// A NOR SR latch. `order` sets which NOR gate the sandbox lists first.
+function norLatch(order) {
+  const g = { n1: { id: 'n1', type: 'NOR' }, n2: { id: 'n2', type: 'NOR' } };
+  const comps = [{ id: 'r', type: 'SW', value: 0 }, { id: 's', type: 'SW', value: 1 }, g[order[0]], g[order[1]], { id: 'q', type: 'LED' }];
+  const wires = [
+    { from: ['r', 0], to: ['n1', 0] }, { from: ['n2', 0], to: ['n1', 1] },
+    { from: ['s', 0], to: ['n2', 0] }, { from: ['n1', 0], to: ['n2', 1] }, { from: ['n1', 0], to: ['q', 0] },
+  ];
+  return { comps, wires };
+}
+
+test('a latch released from S = R = 1 is a race: X, whatever the gate order', () => {
+  for (const order of [['n1', 'n2'], ['n2', 'n1']]) {
+    const c = norLatch(order);
+    let sim = K.settle(c);
+    assert.equal(sim.leds.q, 1, 'set');
+    assert.deepEqual(sim.race, []);
+    c.comps[0].value = 1; sim = K.settle(c, sim); // S = R = 1: both outputs 0
+    assert.equal(sim.leds.q, 0);
+    c.comps[0].value = 0; c.comps[1].value = 0; sim = K.settle(c, sim); // release both at once
+    assert.equal(sim.leds.q, X, `order ${order}`);
+    assert.ok(sim.race.length > 0);
+    assert.equal(sim.oscillating, false);
+  }
+});
+
+test('an ordinary set, hold and reset of the latch is not a race', () => {
+  for (const order of [['n1', 'n2'], ['n2', 'n1']]) {
+    const c = norLatch(order);
+    let sim = K.settle(c);
+    c.comps[1].value = 0; sim = K.settle(c, sim);
+    assert.equal(sim.leds.q, 1, 'holds after S is released');
+    c.comps[0].value = 1; sim = K.settle(c, sim);
+    assert.equal(sim.leds.q, 0, 'reset');
+    c.comps[0].value = 0; sim = K.settle(c, sim);
+    assert.equal(sim.leds.q, 0, 'holds after R is released');
+    assert.deepEqual(sim.race, []);
+  }
+});

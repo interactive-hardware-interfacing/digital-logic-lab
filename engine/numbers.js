@@ -77,7 +77,9 @@ export function asciiOf(bits) {
 export function fixedQuantize(x, totalBits, fracBits, mode = 'round') {
   const scale = 2 ** fracBits;
   const [lo, hi] = signedRange(totalBits);
-  let q = mode === 'truncate' ? Math.floor(x * scale) : Math.round(x * scale);
+  // Round to nearest, ties to even (the IEEE-754 default), so +x and -x round to mirror images.
+  // (Math.round sends every tie toward +infinity: 0.5 -> 1 but -0.5 -> -0.) "+ 0" turns -0 into 0.
+  let q = (mode === 'truncate' ? Math.floor(x * scale) : roundHalfEven(x * scale)) + 0;
   let saturated = false;
   if (q > hi) { q = hi; saturated = true; }
   if (q < lo) { q = lo; saturated = true; }

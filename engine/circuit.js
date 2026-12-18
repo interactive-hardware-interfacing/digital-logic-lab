@@ -43,32 +43,57 @@ function driverMap(c) {
 }
 
 // sim = { v: { 'id.pin': value }, dff: { id: { q, clk } }, oscillating }
-export function emptySim() { return { v: {}, dff: {}, oscillating: false }; }
+export function emptySim() { return { v: {}, dff: {}, oscillating: false, race: [] }; }
 
 export function settle(c, prev = emptySim(), maxPasses = 64) {
   const drv = driverMap(c);
-  const v = { ...prev.v };
+  let v = { ...prev.v };
   const dff = JSON.parse(JSON.stringify(prev.dff || {}));
-  const inVal = (id, i) => { const d = drv.get(key(id, i)); return d === undefined ? X : (v[d] ?? X); };
+  const inOf = vals => (id, i) => { const d = drv.get(key(id, i)); return d === undefined ? X : (vals[d] ?? X); };
   // drop values of pins that no longer exist
   for (const comp of c.comps) for (let o = 0; o < TYPES[comp.type].outs.length; o++) if (!(key(comp.id, o) in v)) v[key(comp.id, o)] = X;
-  let oscillating = false;
-  for (let round = 0; round < 8; round++) {
+
+  // Update every output, one component at a time in the given order, until nothing changes.
+  // Returns false if it was still changing after maxPasses (an oscillation).
+  const relax = (vals, order) => {
+    const inVal = inOf(vals);
     let changed = true, passes = 0;
     while (changed && passes < maxPasses) {
       changed = false; passes++;
-      for (const comp of c.comps) {
+      for (const comp of order) {
         const t = comp.type;
         let outs;
         if (t === 'SW' || t === 'CLK') outs = [comp.value ? 1 : 0];
         else if (t === 'LED') outs = [];
         else if (t === 'DFF') { const q = dff[comp.id]?.q ?? 0; outs = [q, q === X ? X : 1 - q]; }
         else outs = [GATES[t].fn(TYPES[t].ins.map((_, i) => inVal(comp.id, i)))];
-        outs.forEach((val, o) => { const k = key(comp.id, o); if (v[k] !== val) { v[k] = val; changed = true; } });
+        outs.forEach((val, o) => { const k = key(comp.id, o); if (vals[k] !== val) { vals[k] = val; changed = true; } });
       }
     }
-    if (changed) oscillating = true;
+    return !changed;
+  };
+
+  // The sandbox has no gate delays, so the order in which gates update stands in for which one is
+  // faster. Settling in two opposite orders exposes a race (such as an SR latch released from
+  // S = R = 1): outputs that end up different are set to X and reported, instead of taking
+  // whichever answer the list order happens to give.
+  const forward = c.comps, backward = [...c.comps].reverse();
+  let oscillating = false;
+  const race = new Set();
+  for (let round = 0; round < 8; round++) {
+    const a = { ...v }, b = { ...v };
+    const okA = relax(a, forward), okB = relax(b, backward);
+    if (!okA || !okB) oscillating = true;
+    else {
+      const differ = Object.keys(a).filter(k => a[k] !== b[k]);
+      if (differ.length) {
+        for (const k of differ) { a[k] = X; race.add(k); }
+        relax(a, forward); // let the X spread to whatever depends on it
+      }
+    }
+    v = a;
     // clock edges into flip-flops
+    const inVal = inOf(v);
     let edge = false;
     for (const comp of c.comps.filter(x => x.type === 'DFF')) {
       const st = dff[comp.id] || (dff[comp.id] = { q: 0, clk: X });
@@ -78,9 +103,10 @@ export function settle(c, prev = emptySim(), maxPasses = 64) {
     }
     if (!edge) break;
   }
+  const inVal = inOf(v);
   const leds = {};
   for (const comp of c.comps.filter(x => x.type === 'LED')) leds[comp.id] = inVal(comp.id, 0);
-  return { v, dff, oscillating, leds, inputOf: inVal };
+  return { v, dff, oscillating, race: [...race], leds, inputOf: inVal };
 }
 
 // Is any LED unknown even though every input is connected? (A feedback loop that was never set.)

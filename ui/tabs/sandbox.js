@@ -224,6 +224,7 @@ export default {
           floating.length ? h('p', { class: 'hint' }, `${floating.length} input pin${floating.length > 1 ? 's are' : ' is'} not connected, so ${floating.length > 1 ? 'they read' : 'it reads'} X.`) : null,
           !floating.length && K.stuckUnknown(c, sim) ? h('p', { class: 'hint' }, 'An output is X with every input connected: a feedback loop has never been set to 0 or 1. (A loop of inverters would oscillate in real hardware.)') : null,
           sim.oscillating ? h('p', { class: 'err' }, 'The circuit never settles: it is oscillating.') : null,
+          !sim.oscillating && sim.race?.length ? h('p', { class: 'err' }, `Race: ${sim.race.length === 1 ? 'one gate output' : `${sim.race.length} gate outputs`} could settle either way, depending on which gate is faster, so ${sim.race.length === 1 ? 'it is' : 'they are'} shown as X. Real hardware can land on either value, or hang between 0 and 1 for a while (metastability).`) : null,
           h('p', { class: 'hint' }, counts.length ? `Parts: ${counts.map(([t, n]) => `${n} ${t}`).join(', ')}.` : 'No gates yet.')),
         h('div', { class: 'panel' },
           h('h2', null, 'Truth table'),
