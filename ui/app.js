@@ -60,9 +60,10 @@ function buildSidebar() {
   }
 }
 
-function markSidebar() {
+// Mark the tab on screen. A planned tab has no `current`, so open() passes its id.
+function markSidebar(id = current?.meta.id) {
   for (const a of document.querySelectorAll('.sidebar a')) {
-    if (a.dataset.tab === current?.meta.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (a.dataset.tab === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
 }
 
@@ -223,7 +224,7 @@ async function open(id, state) {
       h('p', null, 'The other tabs in the list are ready now.')));
     history.replaceState(null, '', `#/${meta.id}`);
   }
-  markSidebar();
+  markSidebar(meta.id);
   $('sidebar').classList.remove('open');
   $('menuBtn').setAttribute('aria-expanded', 'false');
 }
